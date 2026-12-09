@@ -7,6 +7,7 @@ import 'package:presupuesto_familiar/constants/app_strings.dart';
 import 'package:presupuesto_familiar/constants/db_keys.dart';
 import 'package:presupuesto_familiar/l10n/app_localizations.dart';
 import 'package:presupuesto_familiar/pantallas/pantalla_principal.dart';
+import 'package:presupuesto_familiar/pantallas/pantalla_sincronizacion.dart';
 import 'package:presupuesto_familiar/pantallas/pantalla_tarjetas.dart';
 import 'package:presupuesto_familiar/main.dart';
 import 'package:presupuesto_familiar/utilidades/moneda.dart';
@@ -79,10 +80,12 @@ class _PantallaOnboardingState extends State<PantallaOnboarding> {
     await prefs.setBool(DBKeys.esPrimeraVez, false);
 
     if (mounted) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const PantallaPrincipal()),
-      );
+      final navegador = Navigator.of(context);
+      navegador.pushReplacement(MaterialPageRoute(builder: (context) => const PantallaPrincipal()));
+      // Con servidor propio, directamente a entrar o crear la cuenta (la dirección ya está guardada)
+      if (_modoAlmacenamiento == AppStrings.almacenamientoServidor) {
+        navegador.push(MaterialPageRoute(builder: (context) => const PantallaSincronizacion()));
+      }
     }
   }
 
@@ -327,7 +330,7 @@ class _PantallaOnboardingState extends State<PantallaOnboarding> {
               children: [
                 Icon(Icons.info_outline, size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 const SizedBox(width: AppNumbers.paddingCorto),
-                Expanded(child: Text(l10n.sincronizacionEnDesarrollo, style: TextStyle(fontSize: AppNumbers.fontSizeAyuda, color: Theme.of(context).colorScheme.onSurfaceVariant))),
+                Expanded(child: Text(l10n.sincronizacionAlTerminar, style: TextStyle(fontSize: AppNumbers.fontSizeAyuda, color: Theme.of(context).colorScheme.onSurfaceVariant))),
               ],
             ),
           ],

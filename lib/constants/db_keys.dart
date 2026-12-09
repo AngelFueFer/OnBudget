@@ -29,6 +29,16 @@ class DBKeys {
   static const String colorAcento = 'colorAcento'; // Clave de AppStrings.acento* elegida en Temas
   static const String modoAlmacenamiento = 'modoAlmacenamiento'; // AppStrings.almacenamientoLocal / almacenamientoServidor
   static const String urlServidor = 'urlServidor'; // URL del servidor propio (sincronización en desarrollo)
+  static const String usuarioServidor = 'usuarioServidor'; // Nombre de usuario en el servidor propio
+  static const String bovedaServidor = 'bovedaServidor'; // id de la bóveda que sincroniza este móvil
+  static const String ultimaSecuenciaServidor = 'ultimaSecuenciaServidor'; // Último cambio del servidor ya aplicado
+  static const String generacionClaveServidor = 'generacionClaveServidor'; // Generación de la clave de bóveda en uso
+  static const String cambiosDesdeInstantanea = 'cambiosDesdeInstantanea'; // Paquetes subidos desde la última copia completa
+  static const String ultimaSincronizacion = 'ultimaSincronizacion'; // Fecha ISO de la última sincronización correcta
+  // Secretos de la sincronización (en AlmacenSecretos, nunca en SharedPreferences)
+  static const String tokenServidor = 'tokenServidor';
+  static const String claveBovedaServidor = 'claveBovedaServidor'; // Clave de la bóveda en base64
+  static const String clavePrivadaServidor = 'clavePrivadaServidor'; // Clave privada X25519 del usuario en base64
   // Conexión con los bancos (Open Banking)
   static const String proveedorBancario = 'proveedorBancario'; // TipoProveedor.name
   static const String idAplicacionBancaria = 'idAplicacionBancaria'; // Application ID del agregador
@@ -43,6 +53,7 @@ class DBKeys {
   static const String tableTransacciones = 'transacciones';
   static const String tableActivos = 'activos_financieros';
   static const String tableCambiosPendientes = 'cambios_pendientes'; // Cola de cambios locales aún no enviados al servidor
+  static const String tableAjustes = 'ajustes_compartidos'; // Ajustes del presupuesto que se sincronizan (clave → valor JSON)
 
   // Database column names
   static const String columnId = 'id';
@@ -72,4 +83,7 @@ class DBKeys {
   static const String columnDispositivo = 'dispositivo'; // Último dispositivo que la modificó (base para roles)
   static const String columnEntidad = 'entidad'; // Tabla a la que pertenece un cambio pendiente
   static const String columnReloj = 'reloj';
+  static const String columnPeriodoAnterior = 'periodoAnterior'; // Mes en que estaba la fila antes de cambiarle la fecha
+  static const String columnClave = 'clave';
+  static const String columnValor = 'valor';
 }

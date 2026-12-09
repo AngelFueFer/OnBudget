@@ -10,12 +10,17 @@ import 'package:presupuesto_familiar/modelos/transaccion.dart';
 import 'package:presupuesto_familiar/modelos/activo.dart';
 import 'package:presupuesto_familiar/sincronizacion/fusion.dart';
 import 'package:presupuesto_familiar/sincronizacion/identificadores.dart';
+import 'package:presupuesto_familiar/sincronizacion/periodos.dart';
 import 'package:presupuesto_familiar/sincronizacion/reloj_hibrido.dart';
 
 class DBHelper {
-  static const int versionBaseDatos = 6;
+  static const int versionBaseDatos = 7;
   // Tablas cuyas filas se sincronizan entre dispositivos
-  static const List<String> tablasSincronizables = [DBKeys.tableTransacciones, DBKeys.tableActivos];
+  static const List<String> tablasSincronizables = [
+    DBKeys.tableTransacciones,
+    DBKeys.tableActivos,
+    DBKeys.tableAjustes,
+  ];
 
   static final DBHelper _instancia = DBHelper._interno();
   factory DBHelper() => _instancia;
@@ -80,7 +85,7 @@ class DBHelper {
     if (versionAnterior < 6) {
       // v6: preparación para sincronizar. Solo añade columnas y una tabla; las filas existentes
       // reciben un uuid y relojes iniciales para que puedan subirse al servidor más adelante.
-      for (final tabla in tablasSincronizables) {
+      for (final tabla in const [DBKeys.tableTransacciones, DBKeys.tableActivos]) {
         await db.execute('ALTER TABLE $tabla ADD COLUMN ${DBKeys.columnUuid} TEXT');
         await db.execute('ALTER TABLE $tabla ADD COLUMN ${DBKeys.columnRelojes} TEXT');
         await db.execute('ALTER TABLE $tabla ADD COLUMN ${DBKeys.columnModificado} TEXT');
@@ -88,7 +93,7 @@ class DBHelper {
         await db.execute('ALTER TABLE $tabla ADD COLUMN ${DBKeys.columnDispositivo} TEXT');
       }
       final reloj = await _obtenerReloj();
-      for (final tabla in tablasSincronizables) {
+      for (final tabla in const [DBKeys.tableTransacciones, DBKeys.tableActivos]) {
         final filas = await db.query(tabla);
         for (final fila in filas) {
           final marca = reloj.siguiente();
@@ -108,16 +113,45 @@ class DBHelper {
       }
       await _crearTablaCambios(db);
     }
+    if (versionAnterior < 7) {
+      // v7: ajustes compartidos del presupuesto (para sincronizarlos) y mes anterior de cada cambio
+      // pendiente (si a un gasto se le cambia la fecha de mes, el mes viejo también debe enterarse)
+      await _crearTablaAjustes(db);
+      final columnas = await db.rawQuery('PRAGMA table_info(${DBKeys.tableCambiosPendientes})');
+      if (!columnas.any((c) => c['name'] == DBKeys.columnPeriodoAnterior)) {
+        await db.execute(
+          'ALTER TABLE ${DBKeys.tableCambiosPendientes} ADD COLUMN ${DBKeys.columnPeriodoAnterior} TEXT',
+        );
+      }
+    }
   }
 
-  Future<void> _crearBaseDatos(Database db, int version) async {
-    // Columnas de sincronización comunes (ver v6)
-    final columnasSync = '''
+  static const String _columnasSync =
+      '''
         ${DBKeys.columnUuid} TEXT,
         ${DBKeys.columnRelojes} TEXT,
         ${DBKeys.columnModificado} TEXT,
         ${DBKeys.columnBorrado} INTEGER NOT NULL DEFAULT 0,
         ${DBKeys.columnDispositivo} TEXT''';
+
+  Future<void> _crearTablaAjustes(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ${DBKeys.tableAjustes}(
+        ${DBKeys.columnId} INTEGER PRIMARY KEY AUTOINCREMENT,
+        ${DBKeys.columnClave} TEXT NOT NULL,
+        ${DBKeys.columnValor} TEXT,
+$_columnasSync
+      )
+    ''');
+    await db.execute(
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_${DBKeys.tableAjustes}_${DBKeys.columnUuid} '
+      'ON ${DBKeys.tableAjustes}(${DBKeys.columnUuid})',
+    );
+  }
+
+  Future<void> _crearBaseDatos(Database db, int version) async {
+    // Columnas de sincronización comunes (ver v6)
+    const columnasSync = _columnasSync;
 
     // Tabla 1: Dinero plano
     await db.execute('''
@@ -151,14 +185,17 @@ $columnasSync
       )
     ''');
 
-    for (final tabla in tablasSincronizables) {
+    for (final tabla in const [DBKeys.tableTransacciones, DBKeys.tableActivos]) {
       await _crearIndiceUuid(db, tabla);
     }
     await _crearTablaCambios(db);
+    await _crearTablaAjustes(db);
   }
 
   Future<void> _crearIndiceUuid(Database db, String tabla) async {
-    await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_${tabla}_${DBKeys.columnUuid} ON $tabla(${DBKeys.columnUuid})');
+    await db.execute(
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_${tabla}_${DBKeys.columnUuid} ON $tabla(${DBKeys.columnUuid})',
+    );
   }
 
   // Cola de filas modificadas localmente pendientes de subir. Basta con (tabla, uuid): al subir
@@ -169,7 +206,8 @@ $columnasSync
         ${DBKeys.columnId} INTEGER PRIMARY KEY AUTOINCREMENT,
         ${DBKeys.columnEntidad} TEXT NOT NULL,
         ${DBKeys.columnUuid} TEXT NOT NULL,
-        ${DBKeys.columnReloj} TEXT NOT NULL
+        ${DBKeys.columnReloj} TEXT NOT NULL,
+        ${DBKeys.columnPeriodoAnterior} TEXT
       )
     ''');
   }
@@ -188,14 +226,26 @@ $columnasSync
     return _reloj!;
   }
 
+  // Id de este dispositivo (el mismo que firma los relojes); se crea la primera vez
+  Future<String> idDispositivo() async => (await _obtenerReloj()).dispositivo;
+
   // --- ESCRITURA COMÚN A LAS TABLAS SINCRONIZABLES ---
   // Toda escritura pasa por aquí para sellar relojes y apuntar el cambio en la cola,
   // en la misma transacción, de modo que nunca se pierde un cambio aunque la app se cierre.
 
-  Future<int> _insertar(String tabla, Map<String, Object?> datos) async {
+  // [uuid] fijo para filas que varios móviles pueden crear a la vez (p. ej. la nómina de un mes):
+  // así se fusionan en una sola fila en lugar de duplicarse.
+  Future<int> _insertar(String tabla, Map<String, Object?> datos, {String? uuid}) async {
     final db = await baseDatos;
     final reloj = await _obtenerReloj();
     return db.transaction((txn) async {
+      if (uuid != null) {
+        final existente = await txn.query(tabla, where: '${DBKeys.columnUuid} = ?', whereArgs: [uuid]);
+        if (existente.isNotEmpty) {
+          await _actualizarEn(txn, tabla, existente.first, {...datos}..remove(DBKeys.columnId), reloj);
+          return existente.first[DBKeys.columnId] as int;
+        }
+      }
       final id = datos[DBKeys.columnId];
       if (id != null) {
         // Reinsertar con id existente (antes era un "replace"): se trata como edición
@@ -206,16 +256,16 @@ $columnasSync
         }
       }
       final marca = reloj.siguiente();
-      final uuid = nuevoUuid();
+      final uuidFila = uuid ?? nuevoUuid();
       final fila = {...datos, DBKeys.columnBorrado: 0};
       final idNuevo = await txn.insert(tabla, {
         ...fila,
-        DBKeys.columnUuid: uuid,
+        DBKeys.columnUuid: uuidFila,
         DBKeys.columnRelojes: jsonEncode(marcarCambios(null, fila, const {}, marca)),
         DBKeys.columnModificado: marca,
         DBKeys.columnDispositivo: reloj.dispositivo,
       });
-      await _apuntarCambio(txn, tabla, uuid, marca);
+      await _apuntarCambio(txn, tabla, uuidFila, marca);
       return idNuevo;
     });
   }
@@ -254,7 +304,10 @@ $columnasSync
       where: '${DBKeys.columnId} = ?',
       whereArgs: [anterior[DBKeys.columnId]],
     );
-    await _apuntarCambio(txn, tabla, uuid, marca);
+    // Si cambia de mes (p. ej. otra fecha), el mes viejo también recibe la fila para que deje de mostrarla
+    final antes = periodoDeFila(tabla, anterior);
+    final despues = periodoDeFila(tabla, {...anterior, ...nueva});
+    await _apuntarCambio(txn, tabla, uuid, marca, periodoAnterior: antes == despues ? null : antes);
     return filas;
   }
 
@@ -284,35 +337,146 @@ $columnasSync
     });
   }
 
-  Future<void> _apuntarCambio(Transaction txn, String tabla, String uuid, String marca) async {
+  Future<void> _apuntarCambio(
+    Transaction txn,
+    String tabla,
+    String uuid,
+    String marca, {
+    String? periodoAnterior,
+  }) async {
     await txn.insert(DBKeys.tableCambiosPendientes, {
       DBKeys.columnEntidad: tabla,
       DBKeys.columnUuid: uuid,
       DBKeys.columnReloj: marca,
+      DBKeys.columnPeriodoAnterior: periodoAnterior,
     });
   }
 
   // --- PREPARACIÓN DE LA SINCRONIZACIÓN (la usará el cliente de la fase 4) ---
 
-  // Filas pendientes de subir, una por (tabla, uuid), en su estado actual con relojes.
+  // Filas pendientes de subir, una por (tabla, uuid), en su estado actual con relojes, y los meses
+  // a los que hay que mandarlas (el suyo y, si se movió de mes, el anterior).
   // [hastaId] es el último apunte leído, para vaciar la cola sin perder lo escrito mientras tanto.
-  Future<({int hastaId, List<({String tabla, Map<String, Object?> fila})> filas})> obtenerCambiosPendientes() async {
+  Future<({int hastaId, List<({String tabla, Map<String, Object?> fila, Set<String> periodos})> filas})>
+  obtenerCambiosPendientes() async {
     final db = await baseDatos;
     final pendientes = await db.query(DBKeys.tableCambiosPendientes, orderBy: DBKeys.columnId);
-    final vistos = <String>{};
-    final filas = <({String tabla, Map<String, Object?> fila})>[];
+    final anteriores = <String, Set<String>>{};
+    final orden = <({String tabla, String uuid})>[];
     var hastaId = 0;
     for (final p in pendientes) {
       hastaId = p[DBKeys.columnId] as int;
       final tabla = p[DBKeys.columnEntidad] as String;
       final uuid = p[DBKeys.columnUuid] as String;
-      if (!vistos.add('$tabla/$uuid')) continue;
-      final actual = await db.query(tabla, where: '${DBKeys.columnUuid} = ?', whereArgs: [uuid]);
+      final clave = '$tabla/$uuid';
+      if (!anteriores.containsKey(clave)) {
+        anteriores[clave] = {};
+        orden.add((tabla: tabla, uuid: uuid));
+      }
+      final previo = p[DBKeys.columnPeriodoAnterior];
+      if (previo is String) anteriores[clave]!.add(previo);
+    }
+    final filas = <({String tabla, Map<String, Object?> fila, Set<String> periodos})>[];
+    for (final o in orden) {
+      final actual = await db.query(o.tabla, where: '${DBKeys.columnUuid} = ?', whereArgs: [o.uuid]);
       if (actual.isEmpty) continue;
-      filas.add((tabla: tabla, fila: Map<String, Object?>.from(actual.first)..remove(DBKeys.columnId)));
+      final fila = Map<String, Object?>.from(actual.first)..remove(DBKeys.columnId);
+      filas.add((
+        tabla: o.tabla,
+        fila: fila,
+        periodos: {periodoDeFila(o.tabla, fila), ...anteriores['${o.tabla}/${o.uuid}']!},
+      ));
     }
     return (hastaId: hastaId, filas: filas);
   }
+
+  // Todas las filas (también las borradas) de un mes, para subir su copia completa
+  Future<List<({String tabla, Map<String, Object?> fila})>> filasDePeriodo(String periodo) async {
+    final db = await baseDatos;
+    final resultado = <({String tabla, Map<String, Object?> fila})>[];
+    for (final tabla in tablasSincronizables) {
+      for (final f in await db.query(tabla)) {
+        if (periodoDeFila(tabla, f) != periodo) continue;
+        resultado.add((tabla: tabla, fila: Map<String, Object?>.from(f)..remove(DBKeys.columnId)));
+      }
+    }
+    return resultado;
+  }
+
+  // Quita del móvil los movimientos anteriores a [desde] que ya están en el servidor (modo servidor:
+  // el móvil solo guarda el periodo en curso y el anterior). Ahorros, inversiones y ajustes se quedan,
+  // y nunca se borra nada que esté pendiente de subir. Devuelve cuántas filas se quitaron.
+  // [conservar]: meses que el usuario ha abierto en esta sesión y no deben desaparecer mientras los mira.
+  Future<int> purgarAnterioresA(DateTime desde, {Set<String> conservar = const {}}) async {
+    final db = await baseDatos;
+    return db.transaction((txn) async {
+      final pendientes = (await txn.query(
+        DBKeys.tableCambiosPendientes,
+        columns: [DBKeys.columnUuid],
+      )).map((p) => p[DBKeys.columnUuid]).toSet();
+      final filas = await txn.query(
+        DBKeys.tableTransacciones,
+        columns: [DBKeys.columnId, DBKeys.columnUuid, DBKeys.columnFecha, DBKeys.columnTarro],
+        where: '${DBKeys.columnTarro} != ?',
+        whereArgs: [AppStrings.ahorro],
+      );
+      var quitadas = 0;
+      for (final f in filas) {
+        final fecha = DateTime.tryParse('${f[DBKeys.columnFecha]}');
+        if (fecha == null || !fecha.isBefore(desde) || pendientes.contains(f[DBKeys.columnUuid])) continue;
+        if (conservar.contains(periodoDeFecha(fecha))) continue;
+        quitadas += await txn.delete(
+          DBKeys.tableTransacciones,
+          where: '${DBKeys.columnId} = ?',
+          whereArgs: [f[DBKeys.columnId]],
+        );
+      }
+      return quitadas;
+    });
+  }
+
+  // Borra todos los datos sincronizables del móvil (al cerrar sesión en el servidor o cambiar de bóveda)
+  Future<void> vaciarDatosSincronizables() async {
+    final db = await baseDatos;
+    await db.transaction((txn) async {
+      for (final tabla in [...tablasSincronizables, DBKeys.tableCambiosPendientes]) {
+        await txn.delete(tabla);
+      }
+    });
+  }
+
+  // Apunta en la cola todas las filas vivas, para subir los datos locales al conectar un servidor por primera vez
+  Future<void> marcarTodoPendiente() async {
+    final db = await baseDatos;
+    await db.transaction((txn) async {
+      for (final tabla in tablasSincronizables) {
+        for (final f in await txn.query(tabla, columns: [DBKeys.columnUuid, DBKeys.columnModificado])) {
+          final uuid = f[DBKeys.columnUuid];
+          if (uuid is! String) continue;
+          await txn.insert(DBKeys.tableCambiosPendientes, {
+            DBKeys.columnEntidad: tabla,
+            DBKeys.columnUuid: uuid,
+            DBKeys.columnReloj: f[DBKeys.columnModificado] ?? '',
+          });
+        }
+      }
+    });
+  }
+
+  // --- AJUSTES COMPARTIDOS (se sincronizan como una tabla más) ---
+
+  // Valor JSON de cada ajuste compartido guardado
+  Future<Map<String, String?>> obtenerAjustes() async {
+    final db = await baseDatos;
+    final filas = await db.query(DBKeys.tableAjustes, where: _soloVivas);
+    return {for (final f in filas) f[DBKeys.columnClave] as String: f[DBKeys.columnValor] as String?};
+  }
+
+  // Guarda un ajuste. El uuid sale de la clave para que todos los móviles escriban en la misma fila.
+  Future<void> guardarAjuste(String clave, String? valorJson) => _insertar(DBKeys.tableAjustes, {
+    DBKeys.columnClave: clave,
+    DBKeys.columnValor: valorJson,
+  }, uuid: uuidEstable('ajuste/$clave'));
 
   // Vacía la cola hasta el id indicado (tras confirmar el servidor la subida)
   Future<void> descartarCambiosHasta(int idMaximo) async {
@@ -329,7 +493,11 @@ $columnasSync
     final modificadoRemoto = remota[DBKeys.columnModificado];
     if (modificadoRemoto is String) reloj.recibir(modificadoRemoto);
     await db.transaction((txn) async {
-      final existente = await txn.query(tabla, where: '${DBKeys.columnUuid} = ?', whereArgs: [remota[DBKeys.columnUuid]]);
+      final existente = await txn.query(
+        tabla,
+        where: '${DBKeys.columnUuid} = ?',
+        whereArgs: [remota[DBKeys.columnUuid]],
+      );
       final local = existente.isEmpty ? null : existente.first;
       // Solo se aceptan columnas que la tabla conoce (una versión más nueva puede traer más)
       final columnas = (await txn.rawQuery('PRAGMA table_info($tabla)')).map((c) => c['name'] as String).toSet();
@@ -347,7 +515,9 @@ $columnasSync
 
   static const String _soloVivas = '${DBKeys.columnBorrado} = 0';
 
-  Future<int> insertarTransaccion(Transaccion transaccion) => _insertar(DBKeys.tableTransacciones, transaccion.toMap());
+  // [uuid] estable para movimientos automáticos que varios móviles pueden crear a la vez (nómina, gastos fijos, remanente)
+  Future<int> insertarTransaccion(Transaccion transaccion, {String? uuid}) =>
+      _insertar(DBKeys.tableTransacciones, transaccion.toMap(), uuid: uuid);
 
   Future<List<Transaccion>> obtenerTransacciones() async {
     final db = await baseDatos;
@@ -394,7 +564,8 @@ $columnasSync
     return mapas.map((m) => ActivoFinanciero.fromMap(m)).toList();
   }
 
-  Future<int> actualizarTransaccion(Transaccion transaccion) => _actualizar(DBKeys.tableTransacciones, transaccion.toMap());
+  Future<int> actualizarTransaccion(Transaccion transaccion) =>
+      _actualizar(DBKeys.tableTransacciones, transaccion.toMap());
 
   Future<int> eliminarTransaccion(int id) => _eliminar(DBKeys.tableTransacciones, id);
 
@@ -405,14 +576,17 @@ $columnasSync
   Future<List<String>> obtenerTopCategorias() async {
     final db = await baseDatos;
     // Consulta SQL rápida que agrupa y cuenta las veces que aparece cada categoría
-    final List<Map<String, dynamic>> resultado = await db.rawQuery('''
+    final List<Map<String, dynamic>> resultado = await db.rawQuery(
+      '''
       SELECT ${DBKeys.columnCategoria}, COUNT(*) as usos
       FROM ${DBKeys.tableTransacciones}
       WHERE ${DBKeys.columnCategoria} NOT IN (?, ?) AND $_soloVivas
       GROUP BY ${DBKeys.columnCategoria}
       ORDER BY usos DESC
       LIMIT ${AppNumbers.maxCategoriasDefault}
-    ''', [AppStrings.categoriaRemanente, AppStrings.categoriaDeficit]);
+    ''',
+      [AppStrings.categoriaRemanente, AppStrings.categoriaDeficit],
+    );
     return resultado.map((m) => m[DBKeys.columnCategoria] as String).toList();
   }
 }

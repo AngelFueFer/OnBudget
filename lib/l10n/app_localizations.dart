@@ -334,7 +334,6 @@ class AppLocalizations {
   String get servidorPropioDescripcion => _t('servidorPropioDescripcion');
   String get urlServidor => _t('urlServidor');
   String get urlServidorInvalida => _t('urlServidorInvalida');
-  String get sincronizacionEnDesarrollo => _t('sincronizacionEnDesarrollo');
 
   // --- Onboarding ---
   String get aparienciaEIdioma => _t('aparienciaEIdioma');
@@ -381,6 +380,58 @@ class AppLocalizations {
   // --- Formulario de inversión ---
   String get cantidadTitulos => _t('cantidadTitulos');
   String get precioPorTitulo => _t('precioPorTitulo');
+
+  // Sincronización con servidor propio
+  String get sincronizacionAlTerminar => _t('sincronizacionAlTerminar');
+  String get sincronizacion => _t('sincronizacion');
+  String get sincronizacionDescripcion => _t('sincronizacionDescripcion');
+  String get entrar => _t('entrar');
+  String get crearCuenta => _t('crearCuenta');
+  String get usuarioServidor => _t('usuarioServidor');
+  String get contrasenaMaestra => _t('contrasenaMaestra');
+  String get repetirContrasena => _t('repetirContrasena');
+  String get codigoInvitacion => _t('codigoInvitacion');
+  String get avisoContrasenaMaestra => _t('avisoContrasenaMaestra');
+  String get avisoSubidaDatos => _t('avisoSubidaDatos');
+  String get preparandoCifrado => _t('preparandoCifrado');
+  String contrasenaCorta(String n) => _formatear('contrasenaCorta', {'n': n});
+  String get contrasenasNoCoinciden => _t('contrasenasNoCoinciden');
+  String conectadoComo(String usuario) => _formatear('conectadoComo', {'usuario': usuario});
+  String ultimaSincronizacion(String fecha) => _formatear('ultimaSincronizacion', {'fecha': fecha});
+  String get nuncaSincronizado => _t('nuncaSincronizado');
+  String get sincronizarAhora => _t('sincronizarAhora');
+  String get sincronizando => _t('sincronizando');
+  String get compartirPresupuesto => _t('compartirPresupuesto');
+  String get anadirPersona => _t('anadirPersona');
+  String get rolLectura => _t('rolLectura');
+  String get rolEscritura => _t('rolEscritura');
+  String get rolPropietario => _t('rolPropietario');
+  String get tu => _t('tu');
+  String get quitarDeBoveda => _t('quitarDeBoveda');
+  String quitarMiembroAviso(String usuario) => _formatear('quitarMiembroAviso', {'usuario': usuario});
+  String get huellaSeguridad => _t('huellaSeguridad');
+  String comprobarHuella(String usuario) => _formatear('comprobarHuella', {'usuario': usuario});
+  String miHuella(String huella) => _formatear('miHuella', {'huella': huella});
+  String get coincidenCompartir => _t('coincidenCompartir');
+  String get cerrarSesionServidor => _t('cerrarSesionServidor');
+  String get cerrarSesionAviso => _t('cerrarSesionAviso');
+  String get verMesesAnteriores => _t('verMesesAnteriores');
+  String mesCargado(String mes) => _formatear('mesCargado', {'mes': mes});
+  String get noHayMasMeses => _t('noHayMasMeses');
+  String get errorSinConexion => _t('errorSinConexion');
+  String get errorCredenciales => _t('errorCredenciales');
+  String get errorInvitacion => _t('errorInvitacion');
+  String get errorNombreEnUso => _t('errorNombreEnUso');
+  String get errorNombreInvalido => _t('errorNombreInvalido');
+  String get errorDemasiadosIntentos => _t('errorDemasiadosIntentos');
+  String get errorSesionCaducada => _t('errorSesionCaducada');
+  String get errorUsuarioNoExiste => _t('errorUsuarioNoExiste');
+  String get errorSoloPropietario => _t('errorSoloPropietario');
+  String get errorUltimoPropietario => _t('errorUltimoPropietario');
+  String get errorKdfInseguro => _t('errorKdfInseguro');
+  String get errorDatosDanados => _t('errorDatosDanados');
+  String get errorBovedaNoExiste => _t('errorBovedaNoExiste');
+  String errorServidorGenerico(String codigo) => _formatear('errorServidorGenerico', {'codigo': codigo});
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

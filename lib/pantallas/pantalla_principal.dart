@@ -25,6 +25,10 @@ import 'package:presupuesto_familiar/servicios/api_bolsa.dart';
 import 'package:presupuesto_familiar/modelos/transaccion.dart';
 import 'package:presupuesto_familiar/modelos/activo.dart';
 import 'package:presupuesto_familiar/pantallas/pantalla_configuracion.dart';
+import 'package:presupuesto_familiar/pantallas/pantalla_sincronizacion.dart';
+import 'package:presupuesto_familiar/sincronizacion/identificadores.dart';
+import 'package:presupuesto_familiar/sincronizacion/periodos.dart';
+import 'package:presupuesto_familiar/sincronizacion/servicio_sincronizacion.dart';
 import 'package:presupuesto_familiar/utilidades/diccionario_iconos.dart';
 import 'package:presupuesto_familiar/utilidades/dialogo_texto.dart';
 import 'package:presupuesto_familiar/utilidades/moneda.dart';
@@ -62,11 +66,22 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   static const String _accionAnadirCuenta = '__anadir__';
   static const String _accionGestionarCuentas = '__gestionar__';
   Map<String, String> _mapaNombresAIconos = {};
+  // Servidor propio: el móvil guarda el periodo en curso y el anterior; los meses viejos se piden al abrirlos
+  final ServicioSincronizacion _sincronizacion = ServicioSincronizacion.instancia;
+  bool _conServidor = false;
+  String? _mesMasAntiguoCargado;
+  bool _cargandoMes = false;
 
   @override
   void initState() {
     super.initState();
+    _sincronizacion.datosCambiados.addListener(_alLlegarDatos);
     _cargarPreferenciasEInyectarNomina();
+  }
+
+  // Llegaron cambios de otro móvil (movimientos o ajustes): se recarga todo
+  void _alLlegarDatos() {
+    if (mounted) _cargarPreferenciasEInyectarNomina();
   }
 
   Future<void> _cargarPreferenciasEInyectarNomina() async {
@@ -78,6 +93,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     _diaCobro = diaCobro;
     _tasaAhorro = prefs.getDouble(DBKeys.tasaAhorro) ?? 0.0;
     _limiteEfectivo = _limitesEfectivo(prefs)[_clavePeriodo()] ?? 0.0;
+    _conServidor = await _sincronizacion.conectado;
     await _cargarCuentasAhorro();
 
     final ahora = DateTime.now();
@@ -95,6 +111,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       if (ultimoMesInyectado.isNotEmpty) {
         await _traspasarRemanente(ultimoMesInyectado, ahora);
       }
+      // Con uuid fijo por mes: si dos móviles de la misma bóveda inyectan la nómina a la vez, se fusiona en una
 
       double montoParaAhorro = _nominaMensual - _metaGastoMensual;
       double montoParaPresupuesto = _metaGastoMensual;
@@ -114,6 +131,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
             esIngreso: true,
             tarroDestino: AppStrings.cuentaMensual,
           ),
+          uuid: uuidEstable('nomina/${AppStrings.cuentaMensual}/$mesActualStr'),
         );
       }
 
@@ -128,13 +146,14 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
             tarroDestino: AppStrings.ahorro,
             cuentaAhorro: _cuentaPrincipal?.id,
           ),
+          uuid: uuidEstable('nomina/${AppStrings.ahorro}/$mesActualStr'),
         );
       }
 
       final String gastosFijosJson = prefs.getString(DBKeys.gastosFijos) ?? '[]';
       final List<dynamic> listaGastosFijos = jsonDecode(gastosFijosJson);
 
-      for (var gasto in listaGastosFijos) {
+      for (final (indice, gasto) in listaGastosFijos.indexed) {
         final double montoGasto = gasto['monto'] ?? 0.0;
         if (montoGasto > 0) {
           await db.insertarTransaccion(
@@ -146,6 +165,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
               esIngreso: false,
               tarroDestino: AppStrings.cuentaMensual,
             ),
+            uuid: uuidEstable('gasto-fijo/$mesActualStr/$indice'),
           );
         }
       }
@@ -168,8 +188,12 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   Future<void> _traspasarRemanente(String mesCerrado, DateTime fecha) async {
     final transacciones = await db.obtenerTransaccionesPorCuenta(AppStrings.cuentaMensual);
     int saldoCentimos = 0;
-    for (var t in transacciones) {
-      saldoCentimos += t.esIngreso ? t.montoEnCentimos : -t.montoEnCentimos;
+    if (_conServidor) {
+      saldoCentimos = DivisionPresupuesto.saldoDesdeUltimoCierre(transacciones);
+    } else {
+      for (var t in transacciones) {
+        saldoCentimos += t.esIngreso ? t.montoEnCentimos : -t.montoEnCentimos;
+      }
     }
     if (saldoCentimos == 0) return;
 
@@ -185,6 +209,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         esIngreso: !sobra,
         tarroDestino: AppStrings.cuentaMensual,
       ),
+      uuid: uuidEstable('cierre/${AppStrings.cuentaMensual}/$mesCerrado'),
     );
     await db.insertarTransaccion(
       Transaccion(
@@ -196,6 +221,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         tarroDestino: AppStrings.ahorro,
         cuentaAhorro: _cuentaPrincipal?.id,
       ),
+      uuid: uuidEstable('cierre/${AppStrings.ahorro}/$mesCerrado'),
     );
   }
 
@@ -501,6 +527,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
 
   @override
   void dispose() {
+    _sincronizacion.datosCambiados.removeListener(_alLlegarDatos);
     _pageController.dispose();
     super.dispose();
   }
@@ -982,6 +1009,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
           metaMensual: _metaGastoMensual,
           limiteEfectivo: esMensual ? _limiteEfectivo : 0,
           inicioPeriodo: _inicioPeriodoActual(),
+          soloDesdeUltimoCierre: esMensual && _conServidor,
         );
         final saldo = division.saldo;
         // El saldo y la barra no dependen del filtro; el filtro solo afecta a la lista
@@ -1072,8 +1100,10 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
                           ),
                         )
                       : ListView.builder(
-                          itemCount: visibles.length,
+                          // Con servidor propio, al final de la lista se pueden pedir los meses anteriores
+                          itemCount: visibles.length + (esMensual && _conServidor ? 1 : 0),
                           itemBuilder: (context, index) {
+                            if (index == visibles.length) return _construirBotonMesesAnteriores(l10n);
                             final t = visibles[index];
                             final importe = _moneda.formatear(t.montoEnCentimos / AppNumbers.centimosEnEuro);
                             return Slidable(
@@ -1139,6 +1169,45 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         );
       },
     );
+  }
+
+  Widget _construirBotonMesesAnteriores(AppLocalizations l10n) {
+    return Padding(
+      padding: const EdgeInsets.all(AppNumbers.paddingStandard),
+      child: Center(
+        child: TextButton.icon(
+          onPressed: _cargandoMes ? null : _cargarMesAnterior,
+          icon: _cargandoMes
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.history),
+          label: Text(l10n.verMesesAnteriores),
+        ),
+      ),
+    );
+  }
+
+  // Pide al servidor el mes anterior al más antiguo que hay en el móvil
+  Future<void> _cargarMesAnterior() async {
+    final l10n = AppLocalizations.of(context);
+    final mensajero = ScaffoldMessenger.of(context);
+    setState(() => _cargandoMes = true);
+    try {
+      final limite = _mesMasAntiguoCargado ?? periodoDeFecha(inicioCache(DateTime.now(), _diaCobro));
+      final anteriores = (await _sincronizacion.periodosEnServidor()).where((p) => p.compareTo(limite) < 0);
+      if (anteriores.isEmpty) {
+        mensajero.showSnackBar(SnackBar(content: Text(l10n.noHayMasMeses)));
+        return;
+      }
+      final mes = anteriores.first; // vienen del más reciente al más antiguo
+      await _sincronizacion.cargarPeriodo(mes);
+      _mesMasAntiguoCargado = mes;
+      final partes = mes.split('-');
+      mensajero.showSnackBar(SnackBar(content: Text(l10n.mesCargado('${l10n.nombreMes(int.parse(partes[1]))} ${partes[0]}'))));
+    } catch (e) {
+      mensajero.showSnackBar(SnackBar(content: Text(mensajeErrorSincronizacion(l10n, e))));
+    } finally {
+      if (mounted) setState(() => _cargandoMes = false);
+    }
   }
 
   Widget _construirVistaInversion() {

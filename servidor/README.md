@@ -11,7 +11,7 @@ Servidor autoalojado para sincronizar On Budget entre varios dispositivos, al es
 
 ## Requisitos
 
-- Docker con Docker Compose, en una máquina **amd64** (PC, NAS Intel/AMD o VPS). La imagen arm64 (Raspberry Pi) llegará más adelante.
+- Docker con Docker Compose, en una máquina **amd64** (PC, NAS Intel/AMD, VPS, Proxmox) o **arm64** (Raspberry Pi 4/5, NAS ARM). La misma imagen sirve para las dos.
 - Una forma de servir **HTTPS**: un dominio propio con Nginx, o Tailscale. La app no se conecta por HTTP sin cifrar.
 
 ## 1. Arrancar el servidor
@@ -26,7 +26,7 @@ docker compose up -d
 docker compose logs -f          # debe decir "escuchando en http://0.0.0.0:8080"
 ```
 
-> Mientras el repositorio sea privado, la imagen también lo es. Antes del primer `docker compose up`, entra con `docker login ghcr.io -u <tu-usuario-de-github>` usando como contraseña un token de GitHub con el permiso `read:packages`. Si prefieres compilarla tú, en `docker-compose.yml` comenta `image:` y descomenta `build: .` (entonces necesitas la carpeta `servidor/` entera).
+> Si prefieres compilarla tú, en `docker-compose.yml` comenta `image:` y descomenta `build: .` (entonces necesitas la carpeta `servidor/` entera).
 
 El servidor queda en `http://127.0.0.1:8080`, solo accesible desde la propia máquina. El paso 2 lo publica con HTTPS.
 
@@ -139,7 +139,7 @@ Cada presupuesto vive en una **bóveda**. Quien la crea es su propietario y pued
 | Consulta y escritura | Ver y apuntar gastos, ingresos, ahorros… |
 | Propietario | Todo lo anterior, compartir, cambiar permisos y borrar la bóveda |
 
-El servidor hace cumplir estos permisos y una bóveda nunca se queda sin propietario. Al compartir, la app cifra la clave de la bóveda con la clave pública del otro usuario, así que el servidor sigue sin poder leer nada. Si quitas a alguien de una bóveda deja de recibir datos nuevos, pero conserva lo que ya había descargado.
+El servidor hace cumplir estos permisos y una bóveda nunca se queda sin propietario. Al compartir, la app cifra la clave de la bóveda con la clave pública del otro usuario, así que el servidor sigue sin poder leer nada. Si quitas a alguien de una bóveda, la app cambia la clave de la bóveda: esa persona deja de recibir datos y, aunque guardara la clave antigua, no puede leer nada nuevo. Lo que ya había descargado sí lo conserva.
 
 Quien administra el servidor (el panel y los comandos) gestiona usuarios, dispositivos y bóvedas, pero no puede ver importes ni conceptos ni entrar en los presupuestos.
 
@@ -198,6 +198,7 @@ Todos se lanzan con `docker compose exec onbudget onbudget-servidor <comando>`:
 | `CABECERA_IP` | `X-Real-IP` | Cabecera con la IP real del cliente, para frenar intentos de adivinar la contraseña |
 | `PROXIES_CONFIANZA` | `127.0.0.0/8,::1/128,172.16.0.0/12` | Redes (CIDR, separadas por comas) desde las que se acepta `CABECERA_IP`. Desde cualquier otra se usa la IP de la conexión, para que nadie se invente una IP en cada intento. Pon `ninguno` si expones el puerto sin proxy, o añade la IP de tu proxy si está en otra máquina |
 | `ADMIN_TOKEN` | — | Activa el panel `/admin` (mejor el hash de `admin hash`) |
+| `CADUCIDAD_SESION_DIAS` | `90` | Días sin conectarse tras los que un móvil tiene que volver a iniciar sesión |
 
 ## Copias de seguridad y actualizaciones
 
@@ -229,8 +230,11 @@ Todas las respuestas son JSON. Los errores tienen la forma `{"error": "<código>
 | `GET /v2/bovedas/{id}/cambios?desde=N&limite=M` | Miembro | Descarga los cambios posteriores a N, por páginas |
 | `GET /v2/bovedas/{id}/instantanea` | Miembro | Copia completa cifrada |
 | `PUT /v2/bovedas/{id}/instantanea` | Escritura | Sube la copia completa; se descarta el historial anterior |
+| `PUT /v2/bovedas/{id}/clave` | Propietario | Cambia la clave de la bóveda: una copia nueva para cada miembro y la instantánea completa cifrada con ella |
 
 Quien no es miembro de una bóveda recibe `404`, igual que si no existiera.
+
+Cada bóveda tiene una `generacionClave` que sube cada vez que se cambia su clave (por ejemplo al quitar a alguien). Si la app envía cambios o una instantánea indicando una generación que ya no es la actual, recibe `409 clave_rotada` y debe descargar la clave nueva antes de volver a cifrar.
 
 ## Desarrollo
 

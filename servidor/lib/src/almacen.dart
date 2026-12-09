@@ -50,8 +50,11 @@ class Boveda {
   final String id;
   final Uint8List nombreCifrado; // El nombre también va cifrado: el servidor no sabe cómo se llama
   final DateTime creada;
+  // Sube cada vez que el propietario cambia la clave de la bóveda (p. ej. al quitar a alguien).
+  // Los cambios cifrados con una clave anterior se rechazan.
+  final int generacionClave;
 
-  Boveda(this.id, this.nombreCifrado, this.creada);
+  Boveda(this.id, this.nombreCifrado, this.creada, [this.generacionClave = 1]);
 }
 
 class Miembro {
@@ -113,7 +116,7 @@ class Instantanea {
 // Toda la persistencia del servidor, en un único archivo SQLite dentro de la carpeta de datos.
 // El servidor no entiende el contenido: guarda bloques cifrados y metadatos mínimos.
 class Almacen {
-  static const int _versionEsquema = 2;
+  static const int _versionEsquema = 3;
 
   final Database _db;
   // Sustituible en tests
@@ -127,7 +130,7 @@ class Almacen {
   factory Almacen.enMemoria({DateTime Function()? ahora}) =>
       Almacen._(sqlite3.openInMemory(), ahora ?? () => DateTime.now().toUtc()).._preparar();
 
-  void cerrar() => _db.dispose();
+  void cerrar() => _db.close();
 
   void _preparar() {
     _db.execute('PRAGMA journal_mode = WAL');
@@ -200,11 +203,33 @@ class Almacen {
         );
       ''');
     }
+    if (version < 3) {
+      // v3 (servidor 1.0): ajustes internos (secretos propios del servidor) y generación de clave por bóveda
+      _db.execute('''
+        CREATE TABLE IF NOT EXISTS ajustes(
+          clave TEXT PRIMARY KEY,
+          valor BLOB NOT NULL
+        );
+        ALTER TABLE bovedas ADD COLUMN generacion_clave INTEGER NOT NULL DEFAULT 1;
+      ''');
+    }
     // Las versiones futuras del esquema se añadirán aquí con "if (version < N)"
     _db.execute('PRAGMA user_version = $_versionEsquema');
   }
 
   String _fecha() => ahora().toIso8601String();
+
+  // Secreto aleatorio propio de este servidor, creado la primera vez que se pide y guardado en la base de datos.
+  // Sirve para que los datos falsos de /kdf no se puedan calcular desde fuera.
+  Uint8List secreto(String clave) {
+    final filas = _db.select('SELECT valor FROM ajustes WHERE clave = ?', [clave]);
+    if (filas.isNotEmpty) return Uint8List.fromList(filas.first['valor'] as List<int>);
+    final nuevo = bytesAleatorios(32);
+    _db.execute('INSERT OR IGNORE INTO ajustes(clave, valor) VALUES (?, ?)', [clave, nuevo]);
+    return Uint8List.fromList(
+      _db.select('SELECT valor FROM ajustes WHERE clave = ?', [clave]).first['valor'] as List<int>,
+    );
+  }
 
   T _transaccion<T>(T Function() cuerpo) {
     _db.execute('BEGIN');
@@ -392,7 +417,8 @@ class Almacen {
   }
 
   // Dispositivo dueño del token, si no está revocado ni su usuario desactivado. Actualiza su último acceso.
-  Dispositivo? dispositivoPorToken(String token) {
+  // Con [caducidad], un token que lleva más de ese tiempo sin usarse deja de valer (móvil perdido u olvidado).
+  Dispositivo? dispositivoPorToken(String token, {Duration? caducidad}) {
     final filas = _db.select(
       'SELECT d.* FROM dispositivos d JOIN usuarios u ON u.id = d.usuario '
       'WHERE d.hash_token = ? AND d.revocado = 0 AND u.desactivado = 0',
@@ -400,6 +426,13 @@ class Almacen {
     );
     if (filas.isEmpty) return null;
     final f = filas.first;
+    if (caducidad != null) {
+      final ultimo = DateTime.parse((f['ultimo_acceso'] ?? f['creado']) as String);
+      if (ahora().difference(ultimo) > caducidad) {
+        revocarDispositivo(f['usuario'] as String, f['id'] as String);
+        return null;
+      }
+    }
     _db.execute('UPDATE dispositivos SET ultimo_acceso = ? WHERE usuario = ? AND id = ?', [
       _fecha(),
       f['usuario'],
@@ -463,6 +496,7 @@ class Almacen {
       f['id'] as String,
       Uint8List.fromList(f['nombre_cifrado'] as List<int>),
       DateTime.parse(f['creada'] as String),
+      f['generacion_clave'] as int,
     );
   }
 
@@ -510,7 +544,7 @@ class Almacen {
   // Bóvedas a las que pertenece un usuario, con su rol y su copia de la clave
   List<({Boveda boveda, Miembro miembro})> bovedasDe(String usuario) => _db
       .select(
-        'SELECT m.*, u.nombre, b.nombre_cifrado, b.creada FROM miembros m '
+        'SELECT m.*, u.nombre, b.nombre_cifrado, b.creada, b.generacion_clave FROM miembros m '
         'JOIN usuarios u ON u.id = m.usuario JOIN bovedas b ON b.id = m.boveda '
         'WHERE m.usuario = ? ORDER BY b.creada',
         [usuario],
@@ -521,6 +555,7 @@ class Almacen {
             f['boveda'] as String,
             Uint8List.fromList(f['nombre_cifrado'] as List<int>),
             DateTime.parse(f['creada'] as String),
+            f['generacion_clave'] as int,
           ),
           miembro: _miembro(f),
         ),
@@ -583,7 +618,7 @@ class Almacen {
             secuencias.add(_db.lastInsertRowId);
           }
         } finally {
-          sentencia.dispose();
+          sentencia.close();
         }
         return secuencias;
       });
@@ -623,7 +658,10 @@ class Almacen {
   }
 
   // Sustituye la instantánea y descarta los cambios que ya contiene, para que el historial no crezca sin límite
-  void guardarInstantanea(String boveda, String dispositivo, int hasta, Uint8List datos) => _transaccion(() {
+  void guardarInstantanea(String boveda, String dispositivo, int hasta, Uint8List datos) =>
+      _transaccion(() => _escribirInstantanea(boveda, dispositivo, hasta, datos));
+
+  void _escribirInstantanea(String boveda, String dispositivo, int hasta, Uint8List datos) {
     _db.execute(
       '''
       INSERT INTO instantaneas(boveda, hasta, dispositivo, datos, fecha) VALUES (?, ?, ?, ?, ?)
@@ -633,6 +671,42 @@ class Almacen {
       [boveda, hasta, dispositivo, datos, _fecha()],
     );
     _db.execute('DELETE FROM cambios WHERE boveda = ? AND secuencia <= ?', [boveda, hasta]);
+  }
+
+  // --- Rotación de la clave de la bóveda ---
+
+  // Cambia la clave de la bóveda de una vez: nueva copia de la clave para cada miembro, instantánea completa
+  // cifrada con la clave nueva y descarte de los cambios que ya contiene. Así quien ya no es miembro
+  // no puede leer lo que se escriba a partir de ahora. Todo o nada.
+  // Devuelve null si va bien, o el código de error si no cuadra (para la API).
+  String? rotarClave(
+    String boveda, {
+    required int generacionActual,
+    required Map<String, Uint8List> clavesPorUsuario,
+    required String dispositivo,
+    required int hasta,
+    required Uint8List instantanea,
+  }) => _transaccion(() {
+    final b = this.boveda(boveda);
+    if (b == null) return 'boveda_no_existe';
+    if (b.generacionClave != generacionActual) return 'clave_rotada';
+    // Si alguien subió cambios mientras tanto, la instantánea no los incluye: la app debe reintentar
+    if (hasta != ultimaSecuencia(boveda)) return 'cambios_nuevos';
+    final actuales = miembros(boveda);
+    final ids = {for (final m in actuales) m.usuario};
+    if (clavesPorUsuario.length != ids.length || !clavesPorUsuario.keys.every(ids.contains)) {
+      return 'claves_incompletas';
+    }
+    for (final e in clavesPorUsuario.entries) {
+      _db.execute('UPDATE miembros SET clave_boveda_cifrada = ? WHERE boveda = ? AND usuario = ?', [
+        e.value,
+        boveda,
+        e.key,
+      ]);
+    }
+    _db.execute('UPDATE bovedas SET generacion_clave = generacion_clave + 1 WHERE id = ?', [boveda]);
+    _escribirInstantanea(boveda, dispositivo, hasta, instantanea);
+    return null;
   });
 
   // --- Cifras para el panel de administración ---

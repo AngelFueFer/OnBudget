@@ -5,7 +5,7 @@
 
 services:
   onbudget:
-    # Imagen ya compilada que publica GitHub Actions (amd64).
+    # Imagen ya compilada que publica GitHub Actions (amd64 y arm64).
     # Para compilarla tú desde el código: comenta "image" y descomenta "build".
     image: ghcr.io/angelfuefer/onbudget-servidor:latest
     # build: .

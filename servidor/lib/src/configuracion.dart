@@ -5,7 +5,7 @@ import 'package:path/path.dart' as p;
 // Ajustes del servidor, leídos de variables de entorno (como Vaultwarden).
 // Ninguno es obligatorio: los valores por defecto sirven para Docker.
 class Configuracion {
-  static const String versionServidor = '0.3.0';
+  static const String versionServidor = '1.0.0';
   static const int versionApi = 2;
 
   final String direccion;
@@ -23,10 +23,13 @@ class Configuracion {
   // Contraseña del panel /admin (texto o hash de "onbudget-servidor admin hash"). Sin ella, el panel está desactivado.
   final String? tokenAdmin;
   final Duration duracionSesionAdmin;
+  // Un móvil que no se conecta en este tiempo tiene que volver a iniciar sesión (móvil perdido u olvidado)
+  final Duration caducidadSesion;
   // Redes desde las que se acepta la cabecera con la IP real (CABECERA_IP).
   // Por defecto: el propio equipo y las redes internas de Docker, que es por donde llega Nginx/Caddy/Tailscale
   // cuando el puerto está publicado solo en 127.0.0.1 (docker-compose.yml).
   final List<String> proxiesConfianza;
+  static const int diasCaducidadPorDefecto = 90;
   static const List<String> proxiesPorDefecto = ['127.0.0.0/8', '::1/128', '172.16.0.0/12'];
 
   const Configuracion({
@@ -43,6 +46,7 @@ class Configuracion {
     this.ventanaIntentosSesion = const Duration(minutes: 15),
     this.tokenAdmin,
     this.duracionSesionAdmin = const Duration(minutes: 20),
+    this.caducidadSesion = const Duration(days: diasCaducidadPorDefecto),
     this.proxiesConfianza = proxiesPorDefecto,
   });
 
@@ -64,6 +68,7 @@ class Configuracion {
       maxBytesCuerpo: entero('MAX_MB_CUERPO', 25) * 1024 * 1024,
       tokenAdmin: texto('ADMIN_TOKEN'),
       proxiesConfianza: _listaProxies(texto('PROXIES_CONFIANZA')),
+      caducidadSesion: Duration(days: entero('CADUCIDAD_SESION_DIAS', diasCaducidadPorDefecto).clamp(1, 3650)),
     );
   }
 

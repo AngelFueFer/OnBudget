@@ -1,7 +1,7 @@
 name: onbudget_servidor
 description: Servidor autoalojado de sincronización de On Budget. Solo guarda datos cifrados.
 publish_to: 'none'
-version: 0.3.0
+version: 1.0.0
 
 environment:
   sdk: ^3.9.0
@@ -11,7 +11,7 @@ dependencies:
   path: ^1.9.1
   shelf: ^1.4.3
   shelf_router: ^1.1.5
-  sqlite3: ^2.9.0
+  sqlite3: ^3.9.2
 dev_dependencies:
   http: ^1.6.0
   lints: ^6.1.0

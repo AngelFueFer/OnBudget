@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:onbudget_servidor/onbudget_servidor.dart';
@@ -439,6 +440,138 @@ void main() {
     });
   });
 
+  group('Servidor 1.0: kdf falso, caducidad y rotación de clave', () {
+    test('los parámetros falsos de /kdf son estables pero propios de cada servidor', () async {
+      final a = json(await enviar('GET', '/v2/usuarios/nadie/kdf'))['kdf'] as Map;
+      final b = json(await enviar('GET', '/v2/usuarios/NADIE/kdf'))['kdf'] as Map;
+      expect(a['sal'], b['sal'], reason: 'El mismo nombre siempre da la misma sal');
+
+      // Otro servidor (otra base de datos) tiene otro secreto: la sal falsa no se puede calcular desde fuera
+      final otro = Almacen.enMemoria();
+      final servidor2 = await servir(
+        const Configuracion(direccion: '127.0.0.1', puerto: 0),
+        otro,
+        salida: StringBuffer(),
+      );
+      final r = await http.get(Uri.parse('http://127.0.0.1:${servidor2.port}/v2/usuarios/nadie/kdf'));
+      expect((json(r)['kdf'] as Map)['sal'], isNot(a['sal']));
+      await servidor2.close(force: true);
+      otro.cerrar();
+    });
+
+    test('un token que lleva demasiado sin usarse caduca y queda revocado', () {
+      var ahora = DateTime.utc(2026, 1, 1);
+      final a = Almacen.enMemoria(ahora: () => ahora);
+      final u = a.registrarUsuario(
+        invitacion: a.crearInvitacion(),
+        nombre: 'ana',
+        kdf: kdf,
+        salAcceso: Uint8List(16),
+        hashAcceso: 'h',
+        clavePublica: Uint8List(1),
+        clavePrivadaCifrada: Uint8List(1),
+      )!;
+      final token = a.abrirSesion(u.id, 'movil', 'Móvil');
+      const caducidad = Duration(days: 90);
+      ahora = ahora.add(const Duration(days: 80));
+      expect(a.dispositivoPorToken(token, caducidad: caducidad), isNotNull, reason: 'Usarlo renueva el plazo');
+      ahora = ahora.add(const Duration(days: 89));
+      expect(a.dispositivoPorToken(token, caducidad: caducidad), isNotNull);
+      ahora = ahora.add(const Duration(days: 91));
+      expect(a.dispositivoPorToken(token, caducidad: caducidad), isNull);
+      expect(a.dispositivos(u.id).single.revocado, isTrue);
+      a.cerrar();
+    });
+
+    test('quitar a alguien y rotar la clave deja fuera los cambios cifrados con la clave vieja', () async {
+      final ana = await registrar('ana');
+      final luis = await registrar('luis');
+      final boveda = await crearBoveda(ana);
+      expect((await compartir(ana, boveda, 'luis', 'escritura')).statusCode, 204);
+      final lista = json(await enviar('GET', '/v2/bovedas', token: luis))['bovedas'] as List;
+      expect((lista.single as Map)['generacionClave'], 1);
+
+      final subida = json(
+        await enviar(
+          'POST',
+          '/v2/bovedas/$boveda/cambios',
+          token: luis,
+          cuerpo: {
+            'generacionClave': 1,
+            'cambios': [b64('de luis')],
+          },
+        ),
+      );
+      final ultima = subida['ultima'] as int;
+      expect((await enviar('DELETE', '/v2/bovedas/$boveda/miembros/luis', token: ana)).statusCode, 204);
+
+      final ruta = '/v2/bovedas/$boveda/clave';
+      Map<String, Object?> rotacion({Map<String, String>? claves, int? hasta, int generacion = 1}) => {
+        'generacionActual': generacion,
+        'hasta': hasta ?? ultima,
+        'claves': claves ?? {'ana': b64('clave-nueva-ana')},
+        'datos': b64('todo-con-clave-nueva'),
+      };
+
+      // Faltan o sobran miembros, o la instantánea no incluye lo último: no se toca nada
+      final incompleta = await enviar(
+        'PUT',
+        ruta,
+        token: ana,
+        cuerpo: rotacion(claves: {'luis': b64('x')}),
+      );
+      expect(json(incompleta)['error'], 'claves_incompletas');
+      final atrasada = await enviar(
+        'PUT',
+        ruta,
+        token: ana,
+        cuerpo: rotacion(hasta: ultima - 1),
+      );
+      expect(json(atrasada)['error'], 'cambios_nuevos');
+
+      final ok = await enviar('PUT', ruta, token: ana, cuerpo: rotacion());
+      expect(ok.statusCode, 200, reason: ok.body);
+      expect(json(ok)['generacionClave'], 2);
+      expect(json(await enviar('PUT', ruta, token: ana, cuerpo: rotacion()))['error'], 'clave_rotada');
+
+      final mias = json(await enviar('GET', '/v2/bovedas', token: ana))['bovedas'] as List;
+      expect((mias.single as Map)['claveBovedaCifrada'], b64('clave-nueva-ana'));
+      final inst = json(await enviar('GET', '/v2/bovedas/$boveda/instantanea', token: ana));
+      expect(inst['generacionClave'], 2);
+
+      Future<http.Response> subir(int generacion) => enviar(
+        'POST',
+        '/v2/bovedas/$boveda/cambios',
+        token: ana,
+        cuerpo: {
+          'generacionClave': generacion,
+          'cambios': [b64('nuevo')],
+        },
+      );
+      expect(json(await subir(1))['error'], 'clave_rotada');
+      expect((await subir(2)).statusCode, 200);
+    });
+
+    test('solo un propietario puede rotar la clave', () async {
+      final ana = await registrar('ana');
+      final luis = await registrar('luis');
+      final boveda = await crearBoveda(ana);
+      await compartir(ana, boveda, 'luis', 'escritura');
+      final r = await enviar(
+        'PUT',
+        '/v2/bovedas/$boveda/clave',
+        token: luis,
+        cuerpo: {
+          'generacionActual': 1,
+          'hasta': 0,
+          'claves': {'ana': b64('x'), 'luis': b64('y')},
+          'datos': b64('z'),
+        },
+      );
+      expect(r.statusCode, 403);
+    });
+  });
+
   group('Comandos', () {
     test('invitacion crear imprime un código usable', () async {
       final salida = StringBuffer();
@@ -506,7 +639,7 @@ void main() {
         INSERT INTO bovedas VALUES ('vieja', '{}', x'00', 'h', x'00', '2026-11-09T00:00:00Z');
         PRAGMA user_version = 1;
       ''');
-      v1.dispose();
+      v1.close();
 
       final a = Almacen.abrir(ruta);
       expect(a.bovedas(), isEmpty);
@@ -514,7 +647,7 @@ void main() {
       a.cerrar();
       final comprobacion = sqlite3.open(ruta);
       expect(comprobacion.select('SELECT id FROM bovedas_v1').single['id'], 'vieja');
-      comprobacion.dispose();
+      comprobacion.close();
     });
   });
 }

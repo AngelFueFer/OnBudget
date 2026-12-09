@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' show Hmac, sha256;
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 import 'package:sqlite3/sqlite3.dart' show SqliteException;
@@ -24,6 +25,7 @@ const _contextoDispositivo = 'onbudget.dispositivo';
 const _longitudSalAcceso = 16;
 const _minBytesHuella = 32;
 const _maxBytesClave = 4096;
+const _secretoKdfFalso = 'kdf_falso';
 
 Response _respuesta(Object cuerpo, {int estado = 200}) => Response(estado, body: jsonEncode(cuerpo), headers: _json);
 
@@ -80,7 +82,8 @@ class ApiServidor {
       ..post('/v2/bovedas/<boveda>/cambios', _subirCambios)
       ..get('/v2/bovedas/<boveda>/cambios', _bajarCambios)
       ..get('/v2/bovedas/<boveda>/instantanea', _bajarInstantanea)
-      ..put('/v2/bovedas/<boveda>/instantanea', _subirInstantanea);
+      ..put('/v2/bovedas/<boveda>/instantanea', _subirInstantanea)
+      ..put('/v2/bovedas/<boveda>/clave', _rotarClave);
 
     final conSesion = const Pipeline().addMiddleware(_exigirSesion()).addHandler(privado.call);
     final api = Cascade(statusCodes: [404, 405]).add(publico.call).add(conSesion).handler;
@@ -127,7 +130,10 @@ class ApiServidor {
           if (!request.url.path.startsWith('v2/')) return Response.notFound(null);
           throw const ErrorApi(401, 'sin_sesion');
         }
-        final dispositivo = almacen.dispositivoPorToken(cabecera.substring(7).trim());
+        final dispositivo = almacen.dispositivoPorToken(
+          cabecera.substring(7).trim(),
+          caducidad: config.caducidadSesion,
+        );
         if (dispositivo == null) throw const ErrorApi(401, 'sesion_invalida');
         return inner(request.change(context: {_contextoDispositivo: dispositivo}));
       };
@@ -245,8 +251,12 @@ class ApiServidor {
   Response _kdf(Request r, String nombre) {
     final u = almacen.usuarioPorNombre(Uri.decodeComponent(nombre));
     if (u != null) return _respuesta({'kdf': u.kdf});
-    final hex = hashDe('kdf-falso:${Almacen.normalizarNombre(nombre)}:${config.rutaBaseDatos}');
-    final sal = [for (var i = 0; i < 32; i += 2) int.parse(hex.substring(i, i + 2), radix: 16)];
+    // HMAC con un secreto aleatorio del propio servidor: desde fuera no se puede calcular la sal falsa
+    // y compararla con la de verdad para saber si un nombre tiene cuenta.
+    final sal = Hmac(
+      sha256,
+      almacen.secreto(_secretoKdfFalso),
+    ).convert(utf8.encode(Almacen.normalizarNombre(Uri.decodeComponent(nombre)))).bytes.sublist(0, 16);
     return _respuesta({
       'kdf': {
         'algoritmo': 'argon2id',
@@ -339,6 +349,7 @@ class ApiServidor {
             'nombreCifrado': base64.encode(x.boveda.nombreCifrado),
             'rol': x.miembro.rol.name,
             'claveBovedaCifrada': base64.encode(x.miembro.claveBovedaCifrada),
+            'generacionClave': x.boveda.generacionClave,
             'creada': x.boveda.creada.toIso8601String(),
           },
         )
@@ -352,7 +363,7 @@ class ApiServidor {
       _binario(cuerpo, 'nombreCifrado'),
       _binario(cuerpo, 'claveBovedaCifrada'),
     );
-    return _respuesta({'id': b.id, 'rol': Rol.propietario.name}, estado: 201);
+    return _respuesta({'id': b.id, 'rol': Rol.propietario.name, 'generacionClave': b.generacionClave}, estado: 201);
   }
 
   // Pide de nuevo la contraseña del propietario
@@ -398,10 +409,21 @@ class ApiServidor {
 
   // --- Cambios e instantáneas ---
 
+  // Si la app dice con qué generación de clave cifró y ya no es la actual, se rechaza:
+  // tiene que bajar la clave nueva y volver a cifrar antes de subir.
+  void _comprobarGeneracion(String boveda, Map<String, Object?> cuerpo) {
+    final g = cuerpo['generacionClave'];
+    if (g == null) return;
+    if (g is! int) throw const ErrorApi(400, 'falta_generacionClave');
+    if (g != almacen.boveda(boveda)!.generacionClave) throw const ErrorApi(409, 'clave_rotada');
+  }
+
   Future<Response> _subirCambios(Request r, String boveda) async {
     _exigirMiembro(r, boveda, escribir: true);
     final d = _dispositivo(r);
-    final lista = (await _leerJson(r))['cambios'];
+    final cuerpo = await _leerJson(r);
+    _comprobarGeneracion(boveda, cuerpo);
+    final lista = cuerpo['cambios'];
     if (lista is! List || lista.isEmpty) throw const ErrorApi(400, 'falta_cambios');
     if (lista.length > config.maxCambiosPorEnvio) throw const ErrorApi(413, 'demasiados_cambios');
     final paquetes = <Uint8List>[];
@@ -443,6 +465,7 @@ class ApiServidor {
     if (inst == null) throw const ErrorApi(404, 'sin_instantanea');
     return _respuesta({
       'hasta': inst.hasta,
+      'generacionClave': almacen.boveda(boveda)!.generacionClave,
       'dispositivo': inst.dispositivo,
       'datos': base64.encode(inst.datos),
       'fecha': inst.fecha.toIso8601String(),
@@ -452,6 +475,7 @@ class ApiServidor {
   Future<Response> _subirInstantanea(Request r, String boveda) async {
     _exigirMiembro(r, boveda, escribir: true);
     final cuerpo = await _leerJson(r);
+    _comprobarGeneracion(boveda, cuerpo);
     final hasta = cuerpo['hasta'];
     if (hasta is! int || hasta < 0 || hasta > almacen.ultimaSecuencia(boveda)) {
       throw const ErrorApi(400, 'hasta_invalido');
@@ -466,5 +490,34 @@ class ApiServidor {
       _binario(cuerpo, 'datos', max: config.maxBytesCuerpo),
     );
     return Response(204);
+  }
+
+  // Cambia la clave de la bóveda (solo propietarios). La app genera una clave nueva, la cifra para cada miembro
+  // que se queda y sube una instantánea completa cifrada con ella. Se usa al quitar a alguien.
+  Future<Response> _rotarClave(Request r, String boveda) async {
+    _exigirMiembro(r, boveda, propietario: true);
+    final cuerpo = await _leerJson(r);
+    final generacion = cuerpo['generacionActual'];
+    final hasta = cuerpo['hasta'];
+    final claves = cuerpo['claves'];
+    if (generacion is! int) throw const ErrorApi(400, 'falta_generacionActual');
+    if (hasta is! int || hasta < 0) throw const ErrorApi(400, 'hasta_invalido');
+    if (claves is! Map || claves.isEmpty) throw const ErrorApi(400, 'falta_claves');
+    final porUsuario = <String, Uint8List>{};
+    for (final e in claves.entries) {
+      final u = almacen.usuarioPorNombre('${e.key}');
+      if (u == null) throw const ErrorApi(400, 'claves_incompletas');
+      porUsuario[u.id] = _binario({'clave': e.value}, 'clave');
+    }
+    final error = almacen.rotarClave(
+      boveda,
+      generacionActual: generacion,
+      clavesPorUsuario: porUsuario,
+      dispositivo: _dispositivo(r).id,
+      hasta: hasta,
+      instantanea: _binario(cuerpo, 'datos', max: config.maxBytesCuerpo),
+    );
+    if (error != null) throw ErrorApi(error == 'claves_incompletas' ? 400 : 409, error);
+    return _respuesta({'generacionClave': almacen.boveda(boveda)!.generacionClave});
   }
 }

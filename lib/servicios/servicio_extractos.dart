@@ -78,8 +78,11 @@ class ServicioExtractos {
     }
     if (margenDias <= 0) return resultado;
 
-    // Los apuntes que ya explican una coincidencia exacta no se reutilizan
+    // Los apuntes que ya explican una coincidencia exacta no se reutilizan. Solo cuentan los de la
+    // Cuenta Mensual, que es donde entra lo del banco: un apunte de Ahorro del mismo importe
+    // (el ahorro automático de la nómina, un remanente) no debe tapar un movimiento real.
     final libres = existentes
+        .where((t) => t.tarroDestino == AppStrings.cuentaMensual)
         .where((t) => !resultado.any((i) => _coincideExacto(movimientos[i], t)))
         .toList();
     final pendientes = [for (var i = 0; i < movimientos.length; i++) if (!resultado.contains(i)) i];

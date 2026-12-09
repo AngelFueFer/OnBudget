@@ -55,12 +55,28 @@ void main() {
     });
 
     test('no son gastos: rechazadas, devoluciones, ingresos ni avisos de saldo negativo', () {
+      bool? ingreso(String texto) => DetectorPagos.detectar(bbva, 'BBVA', texto, ahora: ahora)?.esIngreso;
       expect(leer(bbva, 'BBVA', 'Compra rechazada de 12,50 € en MERCADONA'), isNull);
       expect(leer(bbva, 'BBVA', 'Operación denegada: pago de 30,00 € en ZARA'), isNull);
-      expect(leer(bbva, 'BBVA', 'Devolución de 12,50 € de AMAZON'), isNull);
+      expect(ingreso('Devolución de 12,50 € de AMAZON'), isTrue);
       expect(leer(bbva, 'BBVA', 'Tu saldo es -50,00 €'), isNull);
-      expect(leer(bbva, 'BBVA', 'Has recibido un Bizum de 15,00 € de Ana'), isNull);
+      expect(ingreso('Has recibido un Bizum de 15,00 € de Ana'), isTrue);
       expect(leer(bbva, 'BBVA', 'Tienes una nueva oferta'), isNull);
+    });
+
+    test('el saldo nunca se apunta como gasto', () {
+      // Saldo delante del pago: se toma el importe del pago
+      expect(leer(bbva, 'BBVA', 'Saldo disponible: 1.000,00 €. Compra de 12,50 € en MERCADONA')?.$1, 12.5);
+      // El único importe es el saldo: no hay nada que proponer
+      expect(leer(bbva, 'BBVA', 'Cargo realizado. Saldo tras el cargo: 980,00 €'), isNull);
+      expect(leer(bbva, 'BBVA', 'Tu saldo disponible es 523,10 € tras el pago'), isNull);
+    });
+
+    test('las operaciones de bolsa no son gastos del presupuesto', () {
+      const tr = 'de.traderepublic.app';
+      expect(leer(tr, 'Trade Republic', 'Plan de inversión ejecutado: compra de 25,00 € en Pfizer'), isNull);
+      expect(leer(tr, 'Pfizer', 'Reinversión de 3,20 € en Pfizer'), isNull);
+      expect(leer(tr, 'Trade Republic', 'Has pagado 18,40 € en AREA DE SERVICIO URAL')?.$1, 18.4);
     });
 
     test('los últimos 4 dígitos con puntos, asterisco o puntos suspensivos', () {

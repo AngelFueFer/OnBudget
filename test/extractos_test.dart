@@ -218,13 +218,20 @@ void main() {
       final p4 = DetectorPagos.detectar(bbva, 'BBVA', 'Has enviado un Bizum de 15,00 € a Ana', ahora: ahora)!;
       expect((p4.importe, p4.comercio), (15.0, 'Ana'));
 
-      expect(DetectorPagos.detectar(paypal, 'PayPal', 'Has recibido 20,00 € EUR de Juan'), isNull);
-      expect(DetectorPagos.detectar(bbva, 'BBVA', 'Has recibido un Bizum de 15,00 € de Ana'), isNull);
+      expect(DetectorPagos.detectar(paypal, 'PayPal', 'Has recibido 20,00 € EUR de Juan')!.esIngreso, isTrue);
+      expect(DetectorPagos.detectar(bbva, 'BBVA', 'Has recibido un Bizum de 15,00 € de Ana')!.esIngreso, isTrue);
     });
 
-    test('ignora ingresos, devoluciones, otras apps y textos sin importe', () {
-      expect(DetectorPagos.detectar(bbva, 'BBVA', 'Has recibido una transferencia de 100,00 €'), isNull);
-      expect(DetectorPagos.detectar(revolut, 'Refund', 'Refund of €4.50 from Amazon'), isNull);
+    test('lo que entra se propone como ingreso, nunca como gasto', () {
+      final transferencia = DetectorPagos.detectar(bbva, 'BBVA', 'Has recibido una transferencia de 100,00 €', ahora: ahora)!;
+      expect((transferencia.importe, transferencia.esIngreso), (100.0, true));
+      final devolucion = DetectorPagos.detectar(revolut, 'Refund', 'Refund of €4.50 from Amazon', ahora: ahora)!;
+      expect((devolucion.importe, devolucion.comercio, devolucion.esIngreso), (4.5, 'Amazon', true));
+      final bizum = DetectorPagos.detectar(bbva, 'Bizum', 'MARIA ISABEL te ha enviado 20,00 € por Bizum', ahora: ahora)!;
+      expect((bizum.importe, bizum.comercio, bizum.esIngreso), (20.0, 'MARIA ISABEL', true));
+    });
+
+    test('ignora otras apps y textos sin importe', () {
       expect(DetectorPagos.detectar('com.whatsapp', 'Ana', 'Pago de 10 € en el bar'), isNull);
       expect(DetectorPagos.detectar(bbva, 'BBVA', 'Tu pago está disponible en la app'), isNull);
     });

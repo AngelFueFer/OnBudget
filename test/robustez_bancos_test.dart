@@ -112,6 +112,18 @@ void main() {
       expect(movimientos, hasLength(2)); // R1 una vez y R2 (otro café del mismo importe)
     });
 
+    test('movimientos distintos con la misma referencia (varios Bizum del día) entran todos', () async {
+      final api = _api((r) async => _json({
+            'transactions': [
+              _mov('15.00', 'CRDT', '2026-12-07', ref: 'BIZUM'),
+              _mov('20.00', 'CRDT', '2026-12-07', ref: 'BIZUM'),
+              _mov('8.50', 'DBIT', '2026-12-07', ref: 'BIZUM'),
+            ],
+          }));
+      final movimientos = await api.movimientos('u1', desde: DateTime(2026, 12, 1));
+      expect(movimientos.map((m) => m.importe), [15.0, 20.0, -8.5]);
+    });
+
     test('si el banco devuelve otra vez la misma clave de página, se para', () async {
       var peticiones = 0;
       final api = _api((r) async {

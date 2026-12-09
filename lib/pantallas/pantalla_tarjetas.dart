@@ -433,7 +433,7 @@ class _PanelTarjetasState extends State<PanelTarjetas> with WidgetsBindingObserv
             ...pagos.map((pago) => ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: AvatarBanco(banco: CatalogoBancos.porId(pago.bancoId), radio: 14),
-                  title: Text('${pago.comercio} · ${moneda.formatear(pago.importe)}'),
+                  title: Text('${pago.comercio} · ${pago.esIngreso ? '+' : '-'}${moneda.formatear(pago.importe)}'),
                   subtitle: Text([
                     '${pago.fecha.day.toString().padLeft(2, '0')}/${pago.fecha.month.toString().padLeft(2, '0')}',
                     if (pago.ultimos4 != null) '••${pago.ultimos4}',
@@ -447,7 +447,7 @@ class _PanelTarjetasState extends State<PanelTarjetas> with WidgetsBindingObserv
                         onPressed: () => ServicioPagosDetectados.descartar(pago),
                       ),
                       IconButton(
-                        tooltip: l10n.anadirGasto,
+                        tooltip: pago.esIngreso ? l10n.nuevoIngreso : l10n.anadirGasto,
                         icon: const Icon(Icons.check_circle, color: AppColors.exito),
                         onPressed: () => ServicioPagosDetectados.confirmar(pago),
                       ),

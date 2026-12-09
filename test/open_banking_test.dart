@@ -412,6 +412,13 @@ void main() {
       expect(ServicioExtractos.indicesYaImportados(banco, existentes, margenDias: 3), {1});
     });
 
+    test('un apunte de Ahorro del mismo importe no tapa un movimiento del banco', () {
+      final ahorro = Transaccion(
+          montoEnCentimos: 30000, concepto: 'Ahorro', fecha: DateTime(2026, 11, 1), categoria: 'Ahorro', esIngreso: false, tarroDestino: 'Ahorro');
+      final banco = [cargo('TRANSFERENCIA ALQUILER', 300, DateTime(2026, 11, 2))];
+      expect(ServicioExtractos.indicesYaImportados(banco, [ahorro], margenDias: 3), isEmpty);
+    });
+
     test('un apunte que ya coincide exacto no cubre además otro cargo', () {
       final existentes = [gasto('CAFETERIA SOL', 150, DateTime(2026, 11, 3))];
       final banco = [cargo('CAFETERIA SOL', 1.5, DateTime(2026, 11, 3)), cargo('BAR', 1.5, DateTime(2026, 11, 4))];

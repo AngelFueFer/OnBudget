@@ -10,8 +10,8 @@ import 'package:presupuesto_familiar/servicios/detector_pagos.dart';
 import 'package:presupuesto_familiar/servicios/servicio_extractos.dart';
 import 'package:presupuesto_familiar/servicios/servicio_tarjetas.dart';
 
-// Pagos detectados en notificaciones bancarias. Nunca se crean movimientos solos:
-// el usuario confirma (se añade como gasto) o descarta cada uno.
+// Pagos (e ingresos) detectados en notificaciones bancarias. Nunca se crean movimientos solos:
+// el usuario confirma (se añade como gasto o ingreso) o descarta cada uno.
 class ServicioPagosDetectados {
   static const int _maxPendientes = 50;
   static const int _maxGestionados = 100;
@@ -92,17 +92,18 @@ class ServicioPagosDetectados {
     final tarjetas = await ServicioTarjetas.cargarTarjetas();
     final tarjeta = pago.ultimos4 == null ? null : tarjetas.where((t) => t.ultimos4 == pago.ultimos4).firstOrNull;
     final categoria = ServicioExtractos.sugerirCategoria(
-      MovimientoExtracto(fecha: pago.fecha, concepto: pago.comercio, importe: -pago.importe),
+      MovimientoExtracto(fecha: pago.fecha, concepto: pago.comercio, importe: pago.esIngreso ? pago.importe : -pago.importe),
     );
     await insertar(Transaccion(
       montoEnCentimos: pago.centimos,
       concepto: pago.comercio,
       fecha: pago.fecha,
       categoria: categoria,
-      esIngreso: false,
+      esIngreso: pago.esIngreso,
       tarroDestino: AppStrings.cuentaMensual,
-      metodoPago: AppStrings.metodoTarjeta,
-      tarjeta: tarjeta?.nombre,
+      // Un ingreso no se paga con tarjeta
+      metodoPago: pago.esIngreso ? null : AppStrings.metodoTarjeta,
+      tarjeta: pago.esIngreso ? null : tarjeta?.nombre,
     ));
     await descartar(pago);
   }

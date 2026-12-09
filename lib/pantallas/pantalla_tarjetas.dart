@@ -75,7 +75,7 @@ class _DialogoNuevaTarjetaState extends State<_DialogoNuevaTarjeta> {
   String? _cuentaAsociada() {
     if (_tipo != TipoTarjeta.debito) return null;
     final banco = _banco.text.trim().toLowerCase();
-    final candidatas = _cuentas.where((c) => !c.esAhorro && c.banco.toLowerCase() == banco).toList();
+    final candidatas = _cuentas.where((c) => c.esGasto && c.banco.toLowerCase() == banco).toList();
     return candidatas.length == 1 ? candidatas.single.id : null;
   }
 

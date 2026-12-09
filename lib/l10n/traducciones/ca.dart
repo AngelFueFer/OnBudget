@@ -426,4 +426,10 @@ const Map<String, String> ca = {
   'tutorialBancoUrlTexto': 'Posa la mateixa adreça de tornada que a Enable Banking: és on el banc et retorna a l’app després de donar-li permís. El país decideix quins bancs apareixen.',
   'tutorialBancoProbarTitulo': 'Provar i desar',
   'tutorialBancoProbarTexto': 'Prova la connexió i desa. Després, a Estalvi obre el selector de comptes, entra a Gestionar comptes i, al menú del teu compte, tria Connectar amb el banc: el teu banc et demanarà permís a la seva app.',
+  'usoGasto': 'Despeses',
+  'usoAmbos': 'Totes dues',
+  'usoCuentasTitulo': 'Per a què fas servir cada compte?',
+  'usoCuentasExplicacion': 'Despeses: d’aquí surt el dia a dia. Estalvi: només hi estalvies. Totes dues: hi entra la nòmina, pagues i el que sobra s’hi queda. A les de «Totes dues» es descompta el que encara és del mes perquè l’estalvi sigui el real.',
+  'usoCuentasAviso': 'Tens diversos comptes: digues-nos per a què és cadascun per calcular bé el teu estalvi.',
+  'elegirUso': 'Triar',
 };

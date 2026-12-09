@@ -426,4 +426,10 @@ const Map<String, String> en = {
   'tutorialBancoUrlTexto': 'Use the same return address as in Enable Banking: it is where the bank sends you back to the app after you grant access. The country decides which banks appear.',
   'tutorialBancoProbarTitulo': 'Test and save',
   'tutorialBancoProbarTexto': 'Test the connection and save. Then, in Savings, open the account selector, go to Manage accounts and choose Connect to the bank from your account’s menu: your bank will ask for permission in its app.',
+  'usoGasto': 'Spending',
+  'usoAmbos': 'Both',
+  'usoCuentasTitulo': 'What do you use each account for?',
+  'usoCuentasExplicacion': 'Spending: your day-to-day payments come from it. Savings: you only save there. Both: your salary goes in, you pay from it and what is left stays. For “Both” accounts, this month’s money is left out so your savings are the real figure.',
+  'usoCuentasAviso': 'You have several accounts: tell us what each one is for so your savings are calculated correctly.',
+  'elegirUso': 'Choose',
 };

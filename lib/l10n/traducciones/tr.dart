@@ -426,4 +426,10 @@ const Map<String, String> tr = {
   'tutorialBancoUrlTexto': 'Enable Banking’dekiyle aynı dönüş adresini kullan: izin verdikten sonra bankanın seni uygulamaya geri gönderdiği yerdir. Ülke, hangi bankaların görüneceğini belirler.',
   'tutorialBancoProbarTitulo': 'Test et ve kaydet',
   'tutorialBancoProbarTexto': 'Bağlantıyı test et ve kaydet. Sonra Birikim’de hesap seçiciyi aç, Hesapları yönet’e gir ve hesabının menüsünden Bankaya bağlan’ı seç: bankan kendi uygulamasında izin isteyecek.',
+  'usoGasto': 'Harcama',
+  'usoAmbos': 'İkisi',
+  'usoCuentasTitulo': 'Her hesabı ne için kullanıyorsun?',
+  'usoCuentasExplicacion': 'Harcama: günlük ödemeler buradan çıkar. Birikim: yalnızca biriktirirsin. İkisi: maaş yatar, ödersin ve kalan orada durur. “İkisi” hesaplarında bu ayın parası düşülür, böylece birikim gerçek olur.',
+  'usoCuentasAviso': 'Birden fazla hesabın var: birikimini doğru hesaplamak için her birinin ne için olduğunu söyle.',
+  'elegirUso': 'Seç',
 };

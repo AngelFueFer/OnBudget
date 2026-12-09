@@ -426,4 +426,10 @@ const Map<String, String> de = {
   'tutorialBancoUrlTexto': 'Verwende dieselbe Rücksprungadresse wie bei Enable Banking: Dorthin schickt dich die Bank nach der Freigabe zurück in die App. Das Land bestimmt, welche Banken erscheinen.',
   'tutorialBancoProbarTitulo': 'Testen und speichern',
   'tutorialBancoProbarTexto': 'Teste die Verbindung und speichere. Öffne dann unter Ersparnisse die Kontoauswahl, geh zu Konten verwalten und wähle im Menü deines Kontos Mit der Bank verbinden: Deine Bank fragt in ihrer App nach der Freigabe.',
+  'usoGasto': 'Ausgaben',
+  'usoAmbos': 'Beides',
+  'usoCuentasTitulo': 'Wofür nutzt du jedes Konto?',
+  'usoCuentasExplicacion': 'Ausgaben: davon zahlst du den Alltag. Ersparnisse: dort sparst du nur. Beides: das Gehalt geht ein, du zahlst davon und der Rest bleibt. Bei „Beides“ wird das Geld des laufenden Monats abgezogen, damit die Ersparnisse stimmen.',
+  'usoCuentasAviso': 'Du hast mehrere Konten: Sag uns, wofür jedes ist, damit deine Ersparnisse richtig berechnet werden.',
+  'elegirUso': 'Auswählen',
 };

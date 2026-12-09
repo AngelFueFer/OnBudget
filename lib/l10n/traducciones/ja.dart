@@ -426,4 +426,10 @@ const Map<String, String> ja = {
   'tutorialBancoUrlTexto': 'Enable Bankingと同じ戻り先アドレスを入力します。許可した後、銀行がアプリに戻すための宛先です。国によって表示される銀行が決まります。',
   'tutorialBancoProbarTitulo': 'テストして保存',
   'tutorialBancoProbarTexto': '接続をテストして保存します。次に貯蓄画面で口座の選択を開き「口座の管理」に入り、口座のメニューから「銀行と接続」を選ぶと、銀行のアプリで許可を求められます。',
+  'usoGasto': '支出',
+  'usoAmbos': '両方',
+  'usoCuentasTitulo': '各口座の用途は？',
+  'usoCuentasExplicacion': '支出：日々の支払いに使う口座。貯蓄：貯めるだけの口座。両方：給与が入り、そこから支払い、残りがたまる口座。「両方」の口座では今月分を差し引いて、実際の貯蓄額を表示します。',
+  'usoCuentasAviso': '複数の口座があります。貯蓄を正しく計算するため、各口座の用途を教えてください。',
+  'elegirUso': '選ぶ',
 };

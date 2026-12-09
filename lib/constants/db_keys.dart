@@ -3,6 +3,7 @@ class DBKeys {
   static const String modoOscuro = 'modoOscuro';
   static const String esPrimeraVez = 'esPrimeraVez';
   static const String tutorialPrincipalVisto = 'tutorialPrincipalVisto'; // Tutorial de las tres pantallas, visto o saltado
+  static const String usoCuentasConfirmado = 'usoCuentasConfirmado'; // El usuario dijo para qué usa cada cuenta (gasto, ahorro o ambas)
   static const String tutorialBancoVisto = 'tutorialBancoVisto'; // Tutorial de la conexión con el banco
   static const String gastoMensual = 'gastoMensual';
   static const String nominaMensual = 'nominaMensual';

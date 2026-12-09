@@ -227,6 +227,12 @@ class AppLocalizations {
   String get tutorialBancoProbarTitulo => _t('tutorialBancoProbarTitulo');
   String get tutorialBancoProbarTexto => _t('tutorialBancoProbarTexto');
   // --- Cuentas de ahorro ---
+  String get usoGasto => _t('usoGasto');
+  String get usoAmbos => _t('usoAmbos');
+  String get usoCuentasTitulo => _t('usoCuentasTitulo');
+  String get usoCuentasExplicacion => _t('usoCuentasExplicacion');
+  String get usoCuentasAviso => _t('usoCuentasAviso');
+  String get elegirUso => _t('elegirUso');
   String ahorroBancoMenosMes(String banco, String mes) => _formatear('ahorroBancoMenosMes', {'banco': banco, 'mes': mes});
   String ahorroSegunBanco(String banco) => _formatear('ahorroSegunBanco', {'banco': banco});
   String get cuentasAhorro => _t('cuentasAhorro');

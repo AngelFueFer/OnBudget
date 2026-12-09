@@ -426,4 +426,10 @@ const Map<String, String> it = {
   'tutorialBancoUrlTexto': 'Usa lo stesso indirizzo di ritorno di Enable Banking: è dove la banca ti riporta nell’app dopo il consenso. Il paese decide quali banche compaiono.',
   'tutorialBancoProbarTitulo': 'Prova e salva',
   'tutorialBancoProbarTexto': 'Prova la connessione e salva. Poi, in Risparmi, apri il selettore dei conti, vai su Gestisci conti e nel menu del conto scegli Collega alla banca: la banca chiederà il consenso nella sua app.',
+  'usoGasto': 'Spese',
+  'usoAmbos': 'Entrambi',
+  'usoCuentasTitulo': 'A cosa ti serve ogni conto?',
+  'usoCuentasExplicacion': 'Spese: da lì paghi il quotidiano. Risparmi: ci metti solo da parte. Entrambi: entra lo stipendio, paghi e ciò che avanza resta. Per «Entrambi» si toglie il denaro del mese in corso, così il risparmio è quello reale.',
+  'usoCuentasAviso': 'Hai più conti: dicci a cosa serve ciascuno per calcolare bene i tuoi risparmi.',
+  'elegirUso': 'Scegli',
 };

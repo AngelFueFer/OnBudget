@@ -426,4 +426,10 @@ const Map<String, String> pt = {
   'tutorialBancoUrlTexto': 'Usa o mesmo endereço de retorno que no Enable Banking: é para onde o banco te devolve à app depois de dares permissão. O país decide que bancos aparecem.',
   'tutorialBancoProbarTitulo': 'Testar e guardar',
   'tutorialBancoProbarTexto': 'Testa a ligação e guarda. Depois, em Poupança, abre o seletor de contas, entra em Gerir contas e, no menu da tua conta, escolhe Ligar ao banco: o teu banco pedirá autorização na sua app.',
+  'usoGasto': 'Despesas',
+  'usoAmbos': 'Ambas',
+  'usoCuentasTitulo': 'Para que usas cada conta?',
+  'usoCuentasExplicacion': 'Despesas: daí sai o dia a dia. Poupança: só poupas. Ambas: entra o salário, pagas e o que sobra fica. Nas «Ambas» desconta-se o que ainda é do mês para que a poupança seja a real.',
+  'usoCuentasAviso': 'Tens várias contas: diz-nos para que serve cada uma para calcular bem a tua poupança.',
+  'elegirUso': 'Escolher',
 };

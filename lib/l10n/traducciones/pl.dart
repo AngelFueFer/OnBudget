@@ -426,4 +426,10 @@ const Map<String, String> pl = {
   'tutorialBancoUrlTexto': 'Wpisz ten sam adres powrotu co w Enable Banking: tam bank odeśle cię do aplikacji po udzieleniu zgody. Kraj decyduje, które banki się pojawią.',
   'tutorialBancoProbarTitulo': 'Przetestuj i zapisz',
   'tutorialBancoProbarTexto': 'Przetestuj połączenie i zapisz. Potem w Oszczędnościach otwórz wybór kont, przejdź do Zarządzaj kontami i w menu konta wybierz Połącz z bankiem: bank poprosi o zgodę w swojej aplikacji.',
+  'usoGasto': 'Wydatki',
+  'usoAmbos': 'Oba',
+  'usoCuentasTitulo': 'Do czego służy każde konto?',
+  'usoCuentasExplicacion': 'Wydatki: z niego płacisz na co dzień. Oszczędności: tylko odkładasz. Oba: wpływa pensja, płacisz z niego, a reszta zostaje. Przy „Oba” odejmujemy pieniądze z bieżącego miesiąca, żeby oszczędności były prawdziwe.',
+  'usoCuentasAviso': 'Masz kilka kont: powiedz, do czego służy każde, aby poprawnie obliczyć oszczędności.',
+  'elegirUso': 'Wybierz',
 };

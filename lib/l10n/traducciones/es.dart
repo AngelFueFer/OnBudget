@@ -428,4 +428,10 @@ const Map<String, String> es = {
   'tutorialBancoUrlTexto': 'Pon la misma dirección de vuelta que en Enable Banking: es donde el banco te devuelve a la app tras darle permiso. El país decide qué bancos aparecen.',
   'tutorialBancoProbarTitulo': 'Probar y guardar',
   'tutorialBancoProbarTexto': 'Prueba la conexión y guarda. Después, en Ahorro abre el selector de cuentas, entra en Gestionar cuentas y, en el menú de tu cuenta, elige Conectar con el banco: tu banco te pedirá permiso en su app.',
+  'usoGasto': 'Gastos',
+  'usoAmbos': 'Ambas',
+  'usoCuentasTitulo': '¿Para qué usas cada cuenta?',
+  'usoCuentasExplicacion': 'Gastos: de ahí sale el día a día. Ahorro: solo guardas. Ambas: entra la nómina, pagas y lo que sobra se queda. En las de «Ambas» se descuenta lo que aún es del mes para que el ahorro sea el real.',
+  'usoCuentasAviso': 'Tienes varias cuentas: dinos para qué es cada una para calcular bien tu ahorro.',
+  'elegirUso': 'Elegir',
 };

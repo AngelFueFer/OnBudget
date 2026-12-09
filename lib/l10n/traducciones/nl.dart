@@ -426,4 +426,10 @@ const Map<String, String> nl = {
   'tutorialBancoUrlTexto': 'Gebruik hetzelfde terugkeeradres als in Enable Banking: daar stuurt de bank je na toestemming terug naar de app. Het land bepaalt welke banken verschijnen.',
   'tutorialBancoProbarTitulo': 'Testen en opslaan',
   'tutorialBancoProbarTexto': 'Test de verbinding en sla op. Open daarna in Spaargeld de rekeningkeuze, ga naar Rekeningen beheren en kies in het menu van je rekening Koppelen met de bank: je bank vraagt om toestemming in de eigen app.',
+  'usoGasto': 'Uitgaven',
+  'usoAmbos': 'Beide',
+  'usoCuentasTitulo': 'Waarvoor gebruik je elke rekening?',
+  'usoCuentasExplicacion': 'Uitgaven: daar betaal je het dagelijks leven van. Spaargeld: je spaart er alleen. Beide: je salaris komt erop, je betaalt ervan en wat overblijft blijft staan. Bij „Beide” wordt het geld van deze maand afgetrokken, zodat je spaargeld klopt.',
+  'usoCuentasAviso': 'Je hebt meerdere rekeningen: vertel waarvoor elke rekening is, zodat je spaargeld goed wordt berekend.',
+  'elegirUso': 'Kiezen',
 };

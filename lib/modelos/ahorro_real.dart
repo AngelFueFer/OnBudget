@@ -5,8 +5,8 @@ import 'package:presupuesto_familiar/servicios/servicio_cuentas_ahorro.dart';
 
 // Ahorro de una cuenta tal como está en el banco.
 // Si la cuenta tiene un saldo del banco (conectada o escrito a mano), ese saldo manda sobre la suma de los
-// apuntes de Ahorro. Y si en esa cuenta también vive el dinero del mes (no hay ninguna cuenta corriente,
-// así que la principal lo guarda todo), se le resta lo que queda del Presupuesto Mensual: eso aún no es
+// apuntes de Ahorro. Y si en esa cuenta también vive el dinero del mes (es la única cuenta, o el usuario
+// dijo que sirve para gastos y ahorro), se le resta lo que queda del Presupuesto Mensual: eso aún no es
 // ahorro. Al cerrar el mes, el remanente deja de restarse y pasa a contar como ahorro.
 class AhorroReal {
   final double total;
@@ -15,10 +15,12 @@ class AhorroReal {
 
   const AhorroReal(this.total, this.enBanco, this.delMes);
 
-  // La cuenta donde vive el dinero del mes: si no hay cuenta corriente, la principal de ahorro
+  // La cuenta donde vive también el dinero del mes. Con una sola cuenta, esa. Con varias, la que el
+  // usuario marcó para gastos y ahorro a la vez (si hay varias así, la principal: el mes se resta una vez).
   static String? cuentaDelMes(List<CuentaBancaria> todas) {
-    if (todas.any((c) => !c.esAhorro)) return null;
-    return (todas.where((c) => c.principal).firstOrNull ?? todas.firstOrNull)?.id;
+    if (todas.length == 1) return todas.single.id;
+    final mixtas = todas.where((c) => c.tipo == TipoCuenta.mixta);
+    return (mixtas.where((c) => c.principal).firstOrNull ?? mixtas.firstOrNull)?.id;
   }
 
   // [cuentas]: las que se muestran (una o todas). [saldoApuntes]: suma de los apuntes de Ahorro de cada una.

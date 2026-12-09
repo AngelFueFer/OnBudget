@@ -426,4 +426,10 @@ const Map<String, String> zh = {
   'tutorialBancoUrlTexto': '填写与 Enable Banking 中相同的回调地址：授权后银行会通过它把你带回应用。国家决定显示哪些银行。',
   'tutorialBancoProbarTitulo': '测试并保存',
   'tutorialBancoProbarTexto': '测试连接并保存。然后在“储蓄”中打开账户选择器，进入“管理账户”，在账户菜单中选择“连接银行”：银行会在其应用中请求你的授权。',
+  'usoGasto': '消费',
+  'usoAmbos': '两者',
+  'usoCuentasTitulo': '每个账户用来做什么？',
+  'usoCuentasExplicacion': '消费：日常支出从这里付。储蓄：只用来存钱。两者：工资打进来，从中支付，剩下的留着。对“两者”账户会扣除本月的钱，让储蓄金额更真实。',
+  'usoCuentasAviso': '你有多个账户：请告诉我们每个账户的用途，以便正确计算储蓄。',
+  'elegirUso': '选择',
 };

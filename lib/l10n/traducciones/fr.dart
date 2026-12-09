@@ -426,4 +426,10 @@ const Map<String, String> fr = {
   'tutorialBancoUrlTexto': 'Mets la même adresse de retour que dans Enable Banking : c’est là que la banque te renvoie vers l’app après ton accord. Le pays détermine les banques proposées.',
   'tutorialBancoProbarTitulo': 'Tester et enregistrer',
   'tutorialBancoProbarTexto': 'Teste la connexion et enregistre. Ensuite, dans Épargne, ouvre le sélecteur de comptes, va dans Gérer les comptes et choisis Connecter à la banque dans le menu de ton compte : ta banque te demandera l’autorisation dans son app.',
+  'usoGasto': 'Dépenses',
+  'usoAmbos': 'Les deux',
+  'usoCuentasTitulo': 'À quoi sert chaque compte ?',
+  'usoCuentasExplicacion': 'Dépenses : le quotidien en sort. Épargne : tu ne fais qu’épargner. Les deux : le salaire y arrive, tu paies avec et le reste y reste. Pour « Les deux », l’argent du mois en cours est déduit pour que l’épargne soit réelle.',
+  'usoCuentasAviso': 'Tu as plusieurs comptes : dis-nous à quoi sert chacun pour bien calculer ton épargne.',
+  'elegirUso': 'Choisir',
 };

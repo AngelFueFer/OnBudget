@@ -26,6 +26,7 @@ import 'package:presupuesto_familiar/modelos/lista_movimientos.dart';
 import 'package:presupuesto_familiar/servicios/api_bolsa.dart';
 import 'package:presupuesto_familiar/modelos/transaccion.dart';
 import 'package:presupuesto_familiar/modelos/activo.dart';
+import 'package:presupuesto_familiar/pantallas/dialogo_uso_cuentas.dart';
 import 'package:presupuesto_familiar/pantallas/pantalla_configuracion.dart';
 import 'package:presupuesto_familiar/pantallas/tutorial_foco.dart';
 import 'package:presupuesto_familiar/pantallas/pantalla_sincronizacion.dart';
@@ -72,7 +73,8 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   VistaPresupuesto _vista = VistaPresupuesto.total; // Selector Efectivo / Tarjeta / Total del Presupuesto Mensual
   double _limiteEfectivo = 0.0; // Límite de efectivo del periodo actual (se resta de la tarjeta)
   List<CuentaAhorro> _cuentasAhorro = []; // Cuentas bancarias de ahorro (por defecto ninguna)
-  String? _cuentaDelMes; // Cuenta de ahorro donde vive también el dinero del mes (si no hay cuenta corriente)
+  String? _cuentaDelMes; // Cuenta donde vive también el dinero del mes (la única, o la marcada para gastos y ahorro)
+  bool _faltaUsoCuentas = false; // Varias cuentas y aún no se ha dicho para qué es cada una
   List<Transaccion> _movimientosMensual = []; // Para restar del saldo del banco lo que aún es del mes
   String? _cuentaAhorroSeleccionada; // id de la cuenta visible en Ahorro, o _todasLasCuentas
   static const String _todasLasCuentas = '__todas__';
@@ -372,6 +374,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   Future<void> _cargarCuentasAhorro({String? seleccionar}) async {
     _cuentasAhorro = await ServicioCuentasAhorro.cargar();
     _cuentaDelMes = AhorroReal.cuentaDelMes(await ServicioCuentasAhorro.cargarTodas());
+    _faltaUsoCuentas = await ServicioCuentasAhorro.faltaElegirUso();
     if (seleccionar != null) _cuentaAhorroSeleccionada = seleccionar;
     // Si la seleccionada ya no existe, se vuelve a la principal
     if (!_verTodasLasCuentas && _cuentaSeleccionada == null) _cuentaAhorroSeleccionada = _cuentaPrincipal?.id;
@@ -1035,6 +1038,27 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     );
   }
 
+  // Con varias cuentas se pregunta para qué es cada una (gastos, ahorro o ambas) antes de fiarse del cálculo
+  Widget _construirAvisoUsoCuentas(AppLocalizations l10n, Color colorTema) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppNumbers.paddingStandard, 0, AppNumbers.paddingStandard, AppNumbers.paddingCorto),
+      child: Card(
+        elevation: 0,
+        color: colorTema.withValues(alpha: AppNumbers.opacityMedia),
+        child: ListTile(
+          leading: Icon(Icons.help_outline, color: colorTema),
+          title: Text(l10n.usoCuentasAviso),
+          trailing: TextButton(
+            onPressed: () async {
+              if (await mostrarDialogoUsoCuentas(context)) await _cargarCuentasAhorro();
+            },
+            child: Text(l10n.elegirUso),
+          ),
+        ),
+      ),
+    );
+  }
+
   // Menú de remuneración del ahorro: interés anual y estimación de lo que genera
   Widget _construirTarjetaRemuneracion(double saldo, Color colorTema, List<Transaccion> movimientosAhorro) {
     final l10n = AppLocalizations.of(context);
@@ -1160,6 +1184,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
                         ),
 
                       const SizedBox(height: AppNumbers.paddingStandard),
+                      if (idBaseDatos == AppStrings.ahorro && _faltaUsoCuentas) _construirAvisoUsoCuentas(l10n, colorTema),
                       if (idBaseDatos == AppStrings.ahorro)
                         _construirTarjetaRemuneracion(saldo, colorTema, todos)
                       else

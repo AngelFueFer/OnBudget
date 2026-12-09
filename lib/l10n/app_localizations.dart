@@ -193,6 +193,39 @@ class AppLocalizations {
     final texto = _formatear('mesAnio', {'mes': nombreMes(fecha.month), 'anio': '${fecha.year}'});
     return texto.isEmpty ? texto : texto[0].toUpperCase() + texto.substring(1);
   }
+  // --- Tutoriales ---
+  String get saltarTutorial => _t('saltarTutorial');
+  String get entendido => _t('entendido');
+  String get verTutorial => _t('verTutorial');
+  String get verTutorialDescripcion => _t('verTutorialDescripcion');
+  String get tutorialPresupuestoTitulo => _t('tutorialPresupuestoTitulo');
+  String get tutorialPresupuestoTexto => _t('tutorialPresupuestoTexto');
+  String get tutorialVistaTitulo => _t('tutorialVistaTitulo');
+  String get tutorialVistaTexto => _t('tutorialVistaTexto');
+  String get tutorialCategoriasTitulo => _t('tutorialCategoriasTitulo');
+  String get tutorialCategoriasTexto => _t('tutorialCategoriasTexto');
+  String get tutorialBotonesTitulo => _t('tutorialBotonesTitulo');
+  String get tutorialBotonesTexto => _t('tutorialBotonesTexto');
+  String get tutorialFiltroTitulo => _t('tutorialFiltroTitulo');
+  String get tutorialFiltroTexto => _t('tutorialFiltroTexto');
+  String get tutorialAhorroTitulo => _t('tutorialAhorroTitulo');
+  String get tutorialAhorroTexto => _t('tutorialAhorroTexto');
+  String get tutorialCuentasTitulo => _t('tutorialCuentasTitulo');
+  String get tutorialCuentasTexto => _t('tutorialCuentasTexto');
+  String get tutorialInversionTitulo => _t('tutorialInversionTitulo');
+  String get tutorialInversionTexto => _t('tutorialInversionTexto');
+  String get tutorialAjustesTitulo => _t('tutorialAjustesTitulo');
+  String get tutorialAjustesTexto => _t('tutorialAjustesTexto');
+  String get tutorialBancoQueEsTitulo => _t('tutorialBancoQueEsTitulo');
+  String get tutorialBancoQueEsTexto => _t('tutorialBancoQueEsTexto');
+  String get tutorialBancoIdTitulo => _t('tutorialBancoIdTitulo');
+  String get tutorialBancoIdTexto => _t('tutorialBancoIdTexto');
+  String get tutorialBancoClaveTitulo => _t('tutorialBancoClaveTitulo');
+  String get tutorialBancoClaveTexto => _t('tutorialBancoClaveTexto');
+  String get tutorialBancoUrlTitulo => _t('tutorialBancoUrlTitulo');
+  String get tutorialBancoUrlTexto => _t('tutorialBancoUrlTexto');
+  String get tutorialBancoProbarTitulo => _t('tutorialBancoProbarTitulo');
+  String get tutorialBancoProbarTexto => _t('tutorialBancoProbarTexto');
   // --- Cuentas de ahorro ---
   String ahorroBancoMenosMes(String banco, String mes) => _formatear('ahorroBancoMenosMes', {'banco': banco, 'mes': mes});
   String ahorroSegunBanco(String banco) => _formatear('ahorroSegunBanco', {'banco': banco});

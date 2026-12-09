@@ -225,6 +225,17 @@ class _PantallaConfiguracionState extends State<PantallaConfiguracion> {
               Navigator.push(context, MaterialPageRoute(builder: (context) => const PantallaTarjetas()));
             },
           ),
+          // Vuelve a la pantalla principal, que enseña el tutorial al ver que no está visto
+          ListTile(
+            leading: Icon(Icons.school, color: Theme.of(context).colorScheme.primary),
+            title: Text(l10n.verTutorial),
+            subtitle: Text(l10n.verTutorialDescripcion),
+            onTap: () async {
+              final navegador = Navigator.of(context);
+              await (await SharedPreferences.getInstance()).setBool(DBKeys.tutorialPrincipalVisto, false);
+              navegador.pop();
+            },
+          ),
         ],
       ),
     );

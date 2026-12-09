@@ -54,6 +54,12 @@ class _PantallaOnboardingState extends State<PantallaOnboarding> {
     super.dispose();
   }
 
+  // «Saltar tutorial» en el último paso: termina igual pero sin el recorrido por las pantallas
+  Future<void> _finalizarSinTutorial() async {
+    await (await SharedPreferences.getInstance()).setBool(DBKeys.tutorialPrincipalVisto, true);
+    await _finalizarConfiguracion();
+  }
+
   Future<void> _finalizarConfiguracion() async {
     final nomina = double.tryParse(_nominaController.text.replaceAll(',', '.')) ?? 0.0;
     final gasto = double.tryParse(_gastoController.text.replaceAll(',', '.')) ?? 0.0;
@@ -225,6 +231,12 @@ class _PantallaOnboardingState extends State<PantallaOnboarding> {
               ),
             ),
 
+            // En el último paso se puede terminar sin el tutorial de las pantallas
+            if (_paginaActual == _numeroPasos - 1)
+              TextButton(
+                onPressed: _finalizarSinTutorial,
+                child: Text(l10n.saltarTutorial, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              ),
             Padding(
               padding: const EdgeInsets.all(AppNumbers.paddingLargo),
               child: Row(

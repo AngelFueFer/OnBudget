@@ -1,9 +1,12 @@
 import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:presupuesto_familiar/constants/app_colors.dart';
 import 'package:presupuesto_familiar/constants/app_numbers.dart';
+import 'package:presupuesto_familiar/constants/db_keys.dart';
 import 'package:presupuesto_familiar/l10n/app_localizations.dart';
+import 'package:presupuesto_familiar/pantallas/tutorial_foco.dart';
 import 'package:presupuesto_familiar/servicios/open_banking/config_open_banking.dart';
 import 'package:presupuesto_familiar/servicios/open_banking/proveedor_bancario.dart';
 
@@ -23,6 +26,49 @@ class _PantallaConexionBancosState extends State<PantallaConexionBancos> {
   TipoProveedor _proveedor = ConfigOpenBanking.proveedor;
   bool _mostrarClave = false;
   bool _probando = false;
+
+  // Lo que señala el tutorial de esta pantalla
+  final GlobalKey _claveAyuda = GlobalKey();
+  final GlobalKey _claveId = GlobalKey();
+  final GlobalKey _claveClave = GlobalKey();
+  final GlobalKey _claveUrl = GlobalKey();
+  final GlobalKey _clavePais = GlobalKey();
+  final GlobalKey _claveBotones = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    // La primera vez que se abre, se explica paso a paso
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(DBKeys.tutorialBancoVisto) ?? false) return;
+      await prefs.setBool(DBKeys.tutorialBancoVisto, true);
+      if (mounted) await _mostrarTutorial();
+    });
+  }
+
+  Future<void> _mostrarTutorial() {
+    final l10n = AppLocalizations.of(context);
+    FocusScope.of(context).unfocus();
+    // Los campos de abajo pueden quedar fuera de la pantalla: se desplaza hasta ellos antes de señalarlos
+    Future<void> verA(GlobalKey clave) async {
+      final contexto = clave.currentContext;
+      if (contexto != null) await Scrollable.ensureVisible(contexto, duration: const Duration(milliseconds: 300), alignment: 0.3);
+    }
+
+    return mostrarTutorial(context, [
+      PasoTutorial(objetivos: [_claveAyuda], titulo: l10n.tutorialBancoQueEsTitulo, texto: l10n.tutorialBancoQueEsTexto, antes: () => verA(_claveAyuda)),
+      PasoTutorial(objetivos: [_claveId], titulo: l10n.tutorialBancoIdTitulo, texto: l10n.tutorialBancoIdTexto, antes: () => verA(_claveId)),
+      PasoTutorial(objetivos: [_claveClave], titulo: l10n.tutorialBancoClaveTitulo, texto: l10n.tutorialBancoClaveTexto, antes: () => verA(_claveClave)),
+      PasoTutorial(
+        objetivos: [_claveUrl, _clavePais],
+        titulo: l10n.tutorialBancoUrlTitulo,
+        texto: l10n.tutorialBancoUrlTexto,
+        antes: () => verA(_clavePais),
+      ),
+      PasoTutorial(objetivos: [_claveBotones], titulo: l10n.tutorialBancoProbarTitulo, texto: l10n.tutorialBancoProbarTexto, antes: () => verA(_claveBotones)),
+    ]);
+  }
 
   static const Map<TipoProveedor, String> _nombres = {TipoProveedor.enableBanking: 'Enable Banking'};
 
@@ -84,11 +130,14 @@ class _PantallaConexionBancosState extends State<PantallaConexionBancos> {
     final l10n = AppLocalizations.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.conexionBancos)),
+      appBar: AppBar(
+        title: Text(l10n.conexionBancos),
+        actions: [IconButton(tooltip: l10n.verTutorial, icon: const Icon(Icons.help_outline), onPressed: _mostrarTutorial)],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(AppNumbers.paddingStandard),
         children: [
-          Text(l10n.conexionBancosAyuda, style: TextStyle(fontSize: AppNumbers.fontSizeAyuda, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          Text(key: _claveAyuda, l10n.conexionBancosAyuda, style: TextStyle(fontSize: AppNumbers.fontSizeAyuda, color: Theme.of(context).colorScheme.onSurfaceVariant)),
           const SizedBox(height: AppNumbers.paddingStandard),
           DropdownButtonFormField<TipoProveedor>(
             initialValue: _proveedor,
@@ -104,6 +153,7 @@ class _PantallaConexionBancosState extends State<PantallaConexionBancos> {
           ),
           const SizedBox(height: AppNumbers.paddingMedio),
           TextField(
+            key: _claveId,
             controller: _id,
             autocorrect: false,
             enableSuggestions: false,
@@ -115,6 +165,7 @@ class _PantallaConexionBancosState extends State<PantallaConexionBancos> {
           ),
           const SizedBox(height: AppNumbers.paddingMedio),
           TextField(
+            key: _claveClave,
             controller: _clave,
             autocorrect: false,
             enableSuggestions: false,
@@ -139,6 +190,7 @@ class _PantallaConexionBancosState extends State<PantallaConexionBancos> {
           ),
           const SizedBox(height: AppNumbers.paddingMedio),
           TextField(
+            key: _claveUrl,
             controller: _url,
             autocorrect: false,
             enableSuggestions: false,
@@ -153,6 +205,7 @@ class _PantallaConexionBancosState extends State<PantallaConexionBancos> {
           ),
           const SizedBox(height: AppNumbers.paddingMedio),
           TextField(
+            key: _clavePais,
             controller: _pais,
             textCapitalization: TextCapitalization.characters,
             maxLength: 2,
@@ -164,6 +217,7 @@ class _PantallaConexionBancosState extends State<PantallaConexionBancos> {
           ),
           const SizedBox(height: AppNumbers.paddingCorto),
           Row(
+            key: _claveBotones,
             children: [
               Expanded(
                 child: OutlinedButton.icon(

@@ -4,6 +4,7 @@ import 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:presupuesto_familiar/constants/db_keys.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -341,7 +342,8 @@ void main() {
         );
 
     setUp(() {
-      SharedPreferences.setMockInitialValues({});
+      // El tutorial de la primera vez se prueba aparte (tutorial_test.dart)
+      SharedPreferences.setMockInitialValues({DBKeys.tutorialBancoVisto: true});
       ConfigOpenBanking.secretos = AlmacenSecretosMemoria();
     });
 

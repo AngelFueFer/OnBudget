@@ -27,6 +27,7 @@ import 'package:presupuesto_familiar/servicios/api_bolsa.dart';
 import 'package:presupuesto_familiar/modelos/transaccion.dart';
 import 'package:presupuesto_familiar/modelos/activo.dart';
 import 'package:presupuesto_familiar/pantallas/pantalla_configuracion.dart';
+import 'package:presupuesto_familiar/pantallas/tutorial_foco.dart';
 import 'package:presupuesto_familiar/pantallas/pantalla_sincronizacion.dart';
 import 'package:presupuesto_familiar/sincronizacion/identificadores.dart';
 import 'package:presupuesto_familiar/sincronizacion/periodos.dart';
@@ -45,6 +46,17 @@ class PantallaPrincipal extends StatefulWidget {
 class _PantallaPrincipalState extends State<PantallaPrincipal> {
   final DBHelper db = DBHelper();
   final PageController _pageController = PageController(initialPage: 1);
+
+  // Lo que señala el tutorial de primer inicio
+  final GlobalKey _claveFiltro = GlobalKey();
+  final GlobalKey _claveSelector = GlobalKey();
+  final GlobalKey _claveAjustes = GlobalKey();
+  final GlobalKey _claveBotones = GlobalKey();
+  final GlobalKey _claveCategorias = GlobalKey();
+  final GlobalKey _claveBarraGastos = GlobalKey();
+  final GlobalKey _claveCabeceraInversion = GlobalKey();
+  final Map<String, GlobalKey> _clavesSaldo = {AppStrings.cuentaMensual: GlobalKey(), AppStrings.ahorro: GlobalKey()};
+  bool _tutorialEnCurso = false;
 
   int _paginaActual = 1;
   final Map<String, double> _preciosEnVivo = {};
@@ -80,7 +92,56 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   void initState() {
     super.initState();
     _sincronizacion.datosCambiados.addListener(_alLlegarDatos);
-    _cargarPreferenciasEInyectarNomina();
+    _cargarPreferenciasEInyectarNomina().then((_) => _mostrarTutorialSiToca());
+  }
+
+  // Primer inicio (o «Ver tutorial» en Configuración): recorrido por las tres pantallas
+  Future<void> _mostrarTutorialSiToca() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (_tutorialEnCurso || (prefs.getBool(DBKeys.tutorialPrincipalVisto) ?? false) || !mounted) return;
+    _tutorialEnCurso = true;
+    // Si hay otra pantalla encima (p. ej. entrar en el servidor tras el primer inicio), se espera a volver
+    while (mounted && !(ModalRoute.of(context)?.isCurrent ?? true)) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+    }
+    if (!mounted) return;
+    // Se marca antes de empezar: si la app se cierra a medias, no vuelve a salir solo
+    await prefs.setBool(DBKeys.tutorialPrincipalVisto, true);
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    Future<void> irA(int pagina) async {
+      if (!_pageController.hasClients || _pageController.page?.round() == pagina) return;
+      await _pageController.animateToPage(pagina, duration: const Duration(milliseconds: 400), curve: Curves.easeInOut);
+    }
+
+    await mostrarTutorial(context, [
+      PasoTutorial(
+        objetivos: [_clavesSaldo[AppStrings.cuentaMensual]!, _claveBarraGastos],
+        titulo: l10n.tutorialPresupuestoTitulo,
+        texto: l10n.tutorialPresupuestoTexto,
+        antes: () => irA(1),
+      ),
+      PasoTutorial(objetivos: [_claveSelector], titulo: l10n.tutorialVistaTitulo, texto: l10n.tutorialVistaTexto),
+      PasoTutorial(objetivos: [_claveCategorias], titulo: l10n.tutorialCategoriasTitulo, texto: l10n.tutorialCategoriasTexto),
+      PasoTutorial(objetivos: [_claveBotones], titulo: l10n.tutorialBotonesTitulo, texto: l10n.tutorialBotonesTexto),
+      PasoTutorial(objetivos: [_claveFiltro], titulo: l10n.tutorialFiltroTitulo, texto: l10n.tutorialFiltroTexto),
+      PasoTutorial(
+        objetivos: [_clavesSaldo[AppStrings.ahorro]!],
+        titulo: l10n.tutorialAhorroTitulo,
+        texto: l10n.tutorialAhorroTexto,
+        antes: () => irA(2),
+      ),
+      PasoTutorial(objetivos: [_claveSelector], titulo: l10n.tutorialCuentasTitulo, texto: l10n.tutorialCuentasTexto),
+      PasoTutorial(
+        objetivos: [_claveCabeceraInversion],
+        titulo: l10n.tutorialInversionTitulo,
+        texto: l10n.tutorialInversionTexto,
+        antes: () => irA(0),
+      ),
+      PasoTutorial(objetivos: [_claveAjustes], titulo: l10n.tutorialAjustesTitulo, texto: l10n.tutorialAjustesTexto),
+    ]);
+    _tutorialEnCurso = false;
+    await irA(1);
   }
 
   // Llegaron cambios de otro móvil (movimientos o ajustes): se recarga todo
@@ -563,6 +624,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         toolbarHeight: AppNumbers.alturaBarraSuperior,
         // Filtro en las tres pestañas (en Inversión filtra por activo e importe)
         leading: IconButton(
+          key: _claveFiltro,
           tooltip: l10n.filtrar,
           onPressed: _abrirFiltros,
           icon: Badge(
@@ -573,18 +635,23 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         ),
         centerTitle: true,
         // Centrado arriba, todos con el mismo tamaño: tipo de inversión, Tarjeta / Total / Efectivo y cuentas de ahorro
-        title: _marcoSelector(switch (_paginaActual) {
-          0 => _construirSelectorTipoInversion(l10n),
-          1 => SelectorVistaPresupuesto(vista: _vista, onCambio: _cambiarVista),
-          _ => _construirSelectorCuentaAhorro(l10n, Theme.of(context).colorScheme.onSurfaceVariant),
-        }),
+        title: KeyedSubtree(
+          key: _claveSelector,
+          child: _marcoSelector(switch (_paginaActual) {
+            0 => _construirSelectorTipoInversion(l10n),
+            1 => SelectorVistaPresupuesto(vista: _vista, onCambio: _cambiarVista),
+            _ => _construirSelectorCuentaAhorro(l10n, Theme.of(context).colorScheme.onSurfaceVariant),
+          }),
+        ),
         actions: [
           IconButton(
+            key: _claveAjustes,
             icon: const Icon(Icons.settings),
             tooltip: AppLocalizations.of(context).configuracion,
             onPressed: () {
               Navigator.push(context, MaterialPageRoute(builder: (context) => const PantallaConfiguracion())).then((_) {
-                _cargarPreferenciasEInyectarNomina();
+                // Desde Configuración se puede pedir ver otra vez el tutorial
+                _cargarPreferenciasEInyectarNomina().then((_) => _mostrarTutorialSiToca());
                 setState(() => _bolsaSincronizada = false);
                 if (_paginaActual == 0) _sincronizarBolsaAutomaticamente();
               });
@@ -624,6 +691,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
           child: SafeArea(
             minimum: const EdgeInsets.fromLTRB(AppNumbers.paddingStandard, AppNumbers.paddingCorto, AppNumbers.paddingStandard, AppNumbers.paddingStandard),
             child: Row(
+              key: _claveBotones,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 FloatingActionButton(
@@ -1065,6 +1133,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
                       const SizedBox(height: AppNumbers.paddingCorto),
                       Text(
                         _moneda.formatear(saldo),
+                        key: _clavesSaldo[idBaseDatos],
                         style: const TextStyle(fontSize: AppNumbers.fontSizeSaldo, fontWeight: FontWeight.bold),
                       ),
                       if (ahorroReal?.enBanco case final enBanco?)
@@ -1084,13 +1153,18 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
                         ),
                         const SizedBox(height: AppNumbers.paddingCorto),
                       ],
-                      if (esMensual) _construirBarraGastos(division.gastosPorCategoria, division.totalGastado, division.meta),
+                      if (esMensual)
+                        KeyedSubtree(
+                          key: _claveBarraGastos,
+                          child: _construirBarraGastos(division.gastosPorCategoria, division.totalGastado, division.meta),
+                        ),
 
                       const SizedBox(height: AppNumbers.paddingStandard),
                       if (idBaseDatos == AppStrings.ahorro)
                         _construirTarjetaRemuneracion(saldo, colorTema, todos)
                       else
                         SizedBox(
+                          key: _claveCategorias,
                           height: AppNumbers.altoBotonCategoria,
                           child: ListView.builder(
                             scrollDirection: Axis.horizontal,
@@ -1294,6 +1368,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         return Column(
           children: [
             Container(
+              key: _claveCabeceraInversion,
               width: double.infinity,
               padding: const EdgeInsets.only(bottom: AppNumbers.paddingStandard),
               child: Column(

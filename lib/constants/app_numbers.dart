@@ -48,6 +48,13 @@ class AppNumbers {
   static const double opacityLigera = 0.1;
   static const double opacityMedia = 0.2;
   static const double opacityAlt = 0.5;
+  // Tutorial: oscurecido del resto de la pantalla y hueco alrededor de lo que se explica
+  static const double opacidadTutorial = 0.78;
+  static const double margenFocoTutorial = 8;
+  static const double radioFocoTutorial = 16;
+  static const double anchoMaximoTarjetaTutorial = 420;
+  static const int msAnimacionTutorial = 250;
+  static const int msEsperaObjetivoTutorial = 2000; // Lo que se espera a que aparezca lo que se va a señalar
 
   // Cifrado de la sincronización. La app no acepta parámetros de Argon2id más débiles que estos
   // aunque el servidor los proponga (un servidor malicioso podría bajarlos para adivinar la contraseña).

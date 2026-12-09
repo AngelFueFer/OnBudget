@@ -392,4 +392,6 @@ const Map<String, String> de = {
   'mesCorto12': 'Dez.',
   'fechaDiaMes': '{dia}. {mes}',
   'mesAnio': '{mes} {anio}',
+  'ahorroBancoMenosMes': '{banco} auf der Bank, minus {mes} für diesen Monat',
+  'ahorroSegunBanco': 'Laut Kontostand: {banco}',
 };

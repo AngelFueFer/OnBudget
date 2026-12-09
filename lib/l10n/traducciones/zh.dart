@@ -392,4 +392,6 @@ const Map<String, String> zh = {
   'mesCorto12': '12月',
   'fechaDiaMes': '{mes}{dia}日',
   'mesAnio': '{anio}年{mes}',
+  'ahorroBancoMenosMes': '银行余额 {banco}，减去本月的 {mes}',
+  'ahorroSegunBanco': '根据银行余额：{banco}',
 };

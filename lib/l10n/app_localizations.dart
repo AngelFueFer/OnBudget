@@ -194,6 +194,8 @@ class AppLocalizations {
     return texto.isEmpty ? texto : texto[0].toUpperCase() + texto.substring(1);
   }
   // --- Cuentas de ahorro ---
+  String ahorroBancoMenosMes(String banco, String mes) => _formatear('ahorroBancoMenosMes', {'banco': banco, 'mes': mes});
+  String ahorroSegunBanco(String banco) => _formatear('ahorroSegunBanco', {'banco': banco});
   String get cuentasAhorro => _t('cuentasAhorro');
   String get todasLasCuentas => _t('todasLasCuentas');
   String get anadirCuenta => _t('anadirCuenta');

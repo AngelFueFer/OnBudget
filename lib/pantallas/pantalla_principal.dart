@@ -20,6 +20,7 @@ import 'package:presupuesto_familiar/servicios/servicio_cuentas_ahorro.dart';
 import 'package:presupuesto_familiar/servicios/config_mercados.dart';
 import 'package:presupuesto_familiar/utilidades/isin.dart';
 import 'package:presupuesto_familiar/modelos/filtro_movimientos.dart';
+import 'package:presupuesto_familiar/modelos/ahorro_real.dart';
 import 'package:presupuesto_familiar/modelos/division_presupuesto.dart';
 import 'package:presupuesto_familiar/modelos/lista_movimientos.dart';
 import 'package:presupuesto_familiar/servicios/api_bolsa.dart';
@@ -59,6 +60,8 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   VistaPresupuesto _vista = VistaPresupuesto.total; // Selector Efectivo / Tarjeta / Total del Presupuesto Mensual
   double _limiteEfectivo = 0.0; // Límite de efectivo del periodo actual (se resta de la tarjeta)
   List<CuentaAhorro> _cuentasAhorro = []; // Cuentas bancarias de ahorro (por defecto ninguna)
+  String? _cuentaDelMes; // Cuenta de ahorro donde vive también el dinero del mes (si no hay cuenta corriente)
+  List<Transaccion> _movimientosMensual = []; // Para restar del saldo del banco lo que aún es del mes
   String? _cuentaAhorroSeleccionada; // id de la cuenta visible en Ahorro, o _todasLasCuentas
   static const String _todasLasCuentas = '__todas__';
   String? _tipoInversionSeleccionado; // null = todas las inversiones
@@ -307,6 +310,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
 
   Future<void> _cargarCuentasAhorro({String? seleccionar}) async {
     _cuentasAhorro = await ServicioCuentasAhorro.cargar();
+    _cuentaDelMes = AhorroReal.cuentaDelMes(await ServicioCuentasAhorro.cargarTodas());
     if (seleccionar != null) _cuentaAhorroSeleccionada = seleccionar;
     // Si la seleccionada ya no existe, se vuelve a la principal
     if (!_verTodasLasCuentas && _cuentaSeleccionada == null) _cuentaAhorroSeleccionada = _cuentaPrincipal?.id;
@@ -483,8 +487,25 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   double get _tasaActual => _cuentaSeleccionada?.tasa ?? _tasaAhorro;
 
   Future<List<Transaccion>> _obtenerDatosPorCuenta(String nombreCuenta) async {
+    if (nombreCuenta == AppStrings.ahorro) {
+      _movimientosMensual = await db.obtenerTransaccionesPorCuenta(AppStrings.cuentaMensual);
+    }
     return await db.obtenerTransaccionesPorCuenta(nombreCuenta);
   }
+
+  // Ahorro de unas cuentas con el saldo del banco cuando se conoce (ver AhorroReal)
+  AhorroReal _ahorroDe(List<CuentaAhorro> cuentas, List<Transaccion> movimientosAhorro) => AhorroReal.calcular(
+    cuentas: cuentas,
+    cuentaDelMes: _cuentaDelMes,
+    mensual: _movimientosMensual,
+    saldoApuntes: (id) {
+      var centimos = 0;
+      for (final t in movimientosAhorro.where((t) => _cuentaDe(t) == id)) {
+        centimos += t.esIngreso ? t.montoEnCentimos : -t.montoEnCentimos;
+      }
+      return centimos / AppNumbers.centimosEnEuro;
+    },
+  );
 
   Future<List<ActivoFinanciero>> _obtenerDatosInversion() async {
     return await db.obtenerActivos();
@@ -956,10 +977,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       // Suma lo que genera cada cuenta con su propio interés
       interesAnual = 0;
       for (final cuenta in _cuentasAhorro) {
-        double saldoCuenta = 0;
-        for (final t in movimientosAhorro.where((t) => _cuentaDe(t) == cuenta.id)) {
-          saldoCuenta += (t.esIngreso ? 1 : -1) * t.montoEnCentimos / AppNumbers.centimosEnEuro;
-        }
+        final saldoCuenta = _ahorroDe([cuenta], movimientosAhorro).total;
         if (saldoCuenta > 0) interesAnual += saldoCuenta * cuenta.tasa / 100;
       }
     } else {
@@ -1012,7 +1030,10 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
           inicioPeriodo: _inicioPeriodoActual(),
           soloDesdeUltimoCierre: esMensual && _conServidor,
         );
-        final saldo = division.saldo;
+        // En Ahorro manda el saldo del banco, si se conoce, menos lo que aún es del mes
+        final cuentasVisibles = _verTodasLasCuentas ? _cuentasAhorro : [?_cuentaSeleccionada];
+        final ahorroReal = esMensual || cuentasVisibles.isEmpty ? null : _ahorroDe(cuentasVisibles, todos);
+        final saldo = ahorroReal?.total ?? division.saldo;
         // El saldo y la barra no dependen del filtro; el filtro solo afecta a la lista
         final visibles = division.movimientos.where(_filtro.cumple).toList();
         final filas = filasPorMes(visibles);
@@ -1046,6 +1067,14 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
                         _moneda.formatear(saldo),
                         style: const TextStyle(fontSize: AppNumbers.fontSizeSaldo, fontWeight: FontWeight.bold),
                       ),
+                      if (ahorroReal?.enBanco case final enBanco?)
+                        Text(
+                          ahorroReal!.delMes > 0
+                              ? l10n.ahorroBancoMenosMes(_moneda.formatear(enBanco), _moneda.formatear(ahorroReal.delMes))
+                              : l10n.ahorroSegunBanco(_moneda.formatear(enBanco)),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: AppNumbers.fontSizePequeno, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                        ),
                       const SizedBox(height: AppNumbers.paddingStandard),
                       if (esMensual && vista == VistaPresupuesto.efectivo) ...[
                         ActionChip(

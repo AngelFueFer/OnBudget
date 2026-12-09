@@ -392,4 +392,6 @@ const Map<String, String> tr = {
   'mesCorto12': 'Ara',
   'fechaDiaMes': '{dia} {mes}',
   'mesAnio': '{mes} {anio}',
+  'ahorroBancoMenosMes': 'Bankada {banco}, bu ayın {mes} tutarı hariç',
+  'ahorroSegunBanco': 'Banka bakiyesine göre: {banco}',
 };

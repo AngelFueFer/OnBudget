@@ -392,4 +392,6 @@ const Map<String, String> nl = {
   'mesCorto12': 'dec',
   'fechaDiaMes': '{dia} {mes}',
   'mesAnio': '{mes} {anio}',
+  'ahorroBancoMenosMes': '{banco} op de bank, min {mes} voor deze maand',
+  'ahorroSegunBanco': 'Volgens het banksaldo: {banco}',
 };

@@ -392,4 +392,6 @@ const Map<String, String> ja = {
   'mesCorto12': '12月',
   'fechaDiaMes': '{mes}{dia}日',
   'mesAnio': '{anio}年{mes}',
+  'ahorroBancoMenosMes': '銀行残高 {banco}、今月分の {mes} を除く',
+  'ahorroSegunBanco': '銀行残高より：{banco}',
 };

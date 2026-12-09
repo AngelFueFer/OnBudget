@@ -1,11 +1,11 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
 import '../almacen.dart';
 import '../configuracion.dart';
+import '../ip_cliente.dart';
 import '../limitador.dart';
 import '../seguridad.dart';
 import '../token_admin.dart';
@@ -34,6 +34,7 @@ class PanelAdmin {
   final String cabeceraIp;
   final DateTime Function() ahora;
   final LimitadorIntentos _limitador;
+  final List<RedIp> _proxies;
   final Map<String, _SesionAdmin> _sesiones = {};
 
   PanelAdmin(this.almacen, this.config, {this.cabeceraIp = 'x-real-ip', DateTime Function()? ahora})
@@ -42,7 +43,8 @@ class PanelAdmin {
         maximo: config.intentosSesionPermitidos,
         ventana: config.ventanaIntentosSesion,
         ahora: ahora,
-      );
+      ),
+      _proxies = leerRedes(config.proxiesConfianza);
 
   Handler get handler {
     final r = Router()
@@ -130,12 +132,8 @@ class PanelAdmin {
     return s;
   }
 
-  String _ip(Request r) {
-    final cabecera = r.headers[cabeceraIp];
-    if (cabecera != null && cabecera.isNotEmpty) return cabecera.split(',').first.trim();
-    final info = r.context['shelf.io.connection_info'];
-    return info is HttpConnectionInfo ? info.remoteAddress.address : 'desconocida';
-  }
+  // Misma regla que la API: la cabecera solo cuenta si llega desde un proxy de confianza
+  String _ip(Request r) => ipCliente(r, cabecera: cabeceraIp, proxies: _proxies);
 
   static Future<Map<String, String>> _formulario(Request r) async {
     final cuerpo = await r.readAsString();

@@ -23,6 +23,11 @@ class Configuracion {
   // Contraseña del panel /admin (texto o hash de "onbudget-servidor admin hash"). Sin ella, el panel está desactivado.
   final String? tokenAdmin;
   final Duration duracionSesionAdmin;
+  // Redes desde las que se acepta la cabecera con la IP real (CABECERA_IP).
+  // Por defecto: el propio equipo y las redes internas de Docker, que es por donde llega Nginx/Caddy/Tailscale
+  // cuando el puerto está publicado solo en 127.0.0.1 (docker-compose.yml).
+  final List<String> proxiesConfianza;
+  static const List<String> proxiesPorDefecto = ['127.0.0.0/8', '::1/128', '172.16.0.0/12'];
 
   const Configuracion({
     this.direccion = '0.0.0.0',
@@ -38,6 +43,7 @@ class Configuracion {
     this.ventanaIntentosSesion = const Duration(minutes: 15),
     this.tokenAdmin,
     this.duracionSesionAdmin = const Duration(minutes: 20),
+    this.proxiesConfianza = proxiesPorDefecto,
   });
 
   factory Configuracion.desdeEntorno([Map<String, String>? entorno]) {
@@ -57,7 +63,18 @@ class Configuracion {
       claveTls: texto('TLS_CLAVE'),
       maxBytesCuerpo: entero('MAX_MB_CUERPO', 25) * 1024 * 1024,
       tokenAdmin: texto('ADMIN_TOKEN'),
+      proxiesConfianza: _listaProxies(texto('PROXIES_CONFIANZA')),
     );
+  }
+
+  // "ninguno" = no fiarse nunca de la cabecera (servidor expuesto sin proxy)
+  static List<String> _listaProxies(String? valor) {
+    if (valor == null) return proxiesPorDefecto;
+    if (valor.toLowerCase() == 'ninguno') return const [];
+    return [
+      for (final t in valor.split(','))
+        if (t.trim().isNotEmpty) t.trim(),
+    ];
   }
 
   bool get panelActivo => tokenAdmin != null;

@@ -32,7 +32,7 @@ class DBKeys {
   // Conexión con los bancos (Open Banking)
   static const String proveedorBancario = 'proveedorBancario'; // TipoProveedor.name
   static const String idAplicacionBancaria = 'idAplicacionBancaria'; // Application ID del agregador
-  static const String clavePrivadaBancaria = 'clavePrivadaBancaria'; // PEM de la clave privada de la aplicación
+  static const String clavePrivadaBancaria = 'clavePrivadaBancaria'; // PEM de la clave privada (en AlmacenSecretos; antes en SharedPreferences)
   static const String urlVueltaBancaria = 'urlVueltaBancaria'; // URL a la que vuelve el banco tras autorizar
   static const String paisBancario = 'paisBancario'; // País de los bancos que se listan (ES)
 

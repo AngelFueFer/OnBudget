@@ -4,11 +4,14 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Sin REQUEST_IGNORE_BATTERY_OPTIMIZATIONS: Google Play solo lo admite en apps que no pueden funcionar sin él.
          MainActivity abre la lista de optimización de batería para que el usuario quite la restricción a mano. -->
+    <!-- Copias de seguridad: se guardan el presupuesto y los ajustes, pero no los secretos (ver res/xml/reglas_*) -->
     <application
         android:label="@string/app_name"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round">
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:dataExtractionRules="@xml/reglas_extraccion_datos"
+        android:fullBackupContent="@xml/reglas_copia_seguridad">
         <activity
             android:name=".MainActivity"
             android:exported="true"

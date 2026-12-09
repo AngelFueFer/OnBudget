@@ -196,6 +196,7 @@ Todos se lanzan con `docker compose exec onbudget onbudget-servidor <comando>`:
 | `TLS_CERTIFICADO`, `TLS_CLAVE` | — | HTTPS propio (opción C); hacen falta las dos |
 | `MAX_MB_CUERPO` | `25` | Tamaño máximo de una petición |
 | `CABECERA_IP` | `X-Real-IP` | Cabecera con la IP real del cliente, para frenar intentos de adivinar la contraseña |
+| `PROXIES_CONFIANZA` | `127.0.0.0/8,::1/128,172.16.0.0/12` | Redes (CIDR, separadas por comas) desde las que se acepta `CABECERA_IP`. Desde cualquier otra se usa la IP de la conexión, para que nadie se invente una IP en cada intento. Pon `ninguno` si expones el puerto sin proxy, o añade la IP de tu proxy si está en otra máquina |
 | `ADMIN_TOKEN` | — | Activa el panel `/admin` (mejor el hash de `admin hash`) |
 
 ## Copias de seguridad y actualizaciones

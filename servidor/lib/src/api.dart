@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:shelf/shelf.dart';
@@ -8,6 +7,7 @@ import 'package:sqlite3/sqlite3.dart' show SqliteException;
 
 import 'almacen.dart';
 import 'configuracion.dart';
+import 'ip_cliente.dart';
 import 'limitador.dart';
 import 'panel/panel.dart';
 import 'seguridad.dart';
@@ -34,6 +34,10 @@ class ApiServidor {
   final Almacen almacen;
   final Configuracion config;
   final LimitadorIntentos _limitador;
+  // Segundo límite por nombre de usuario: frena a quien prueba contraseñas de una cuenta desde muchas IPs.
+  // Más holgado que el de IP para que un extraño no bloquee fácilmente al dueño de la cuenta.
+  final LimitadorIntentos _limitadorUsuarios;
+  final List<RedIp> _proxies;
   // Cabecera con la IP real del cliente cuando hay un proxy delante (Nginx, Caddy, Tailscale)
   final String cabeceraIp;
   // Panel web /admin. Sin ADMIN_TOKEN solo informa de que está desactivado.
@@ -45,6 +49,12 @@ class ApiServidor {
         ventana: config.ventanaIntentosSesion,
         ahora: ahora,
       ),
+      _limitadorUsuarios = LimitadorIntentos(
+        maximo: config.intentosSesionPermitidos * 3,
+        ventana: config.ventanaIntentosSesion,
+        ahora: ahora,
+      ),
+      _proxies = leerRedes(config.proxiesConfianza),
       panel = PanelAdmin(almacen, config, cabeceraIp: cabeceraIp, ahora: ahora);
 
   Handler get handler {
@@ -134,12 +144,7 @@ class ApiServidor {
     return m;
   }
 
-  String _ip(Request r) {
-    final cabecera = r.headers[cabeceraIp];
-    if (cabecera != null && cabecera.isNotEmpty) return cabecera.split(',').first.trim();
-    final info = r.context['shelf.io.connection_info'];
-    return info is HttpConnectionInfo ? info.remoteAddress.address : 'desconocida';
-  }
+  String _ip(Request r) => ipCliente(r, cabecera: cabeceraIp, proxies: _proxies);
 
   // Lee el cuerpo JSON sin pasar del tamaño máximo (no se confía en content-length)
   Future<Map<String, Object?>> _leerJson(Request r) async {
@@ -260,14 +265,19 @@ class ApiServidor {
     final disp = _datosDispositivo(cuerpo);
 
     final ip = _ip(r);
-    if (_limitador.bloqueado(ip)) throw const ErrorApi(429, 'demasiados_intentos');
+    final cuenta = Almacen.normalizarNombre(nombre);
+    if (_limitador.bloqueado(ip) || _limitadorUsuarios.bloqueado(cuenta)) {
+      throw const ErrorApi(429, 'demasiados_intentos');
+    }
     final u = almacen.usuarioPorNombre(nombre);
     // Mismo error si el usuario no existe, está desactivado o la contraseña es incorrecta: no se revela cuál falla
     if (u == null || u.desactivado || !_huellaCorrecta(u, huella)) {
       _limitador.registrarFallo(ip);
+      _limitadorUsuarios.registrarFallo(cuenta);
       throw const ErrorApi(401, 'credenciales_incorrectas');
     }
     _limitador.limpiar(ip);
+    _limitadorUsuarios.limpiar(cuenta);
     return _respuesta(_datosSesion(u, almacen.abrirSesion(u.id, disp.id, disp.nombre)));
   }
 

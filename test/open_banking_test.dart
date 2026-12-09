@@ -19,6 +19,7 @@ import 'package:presupuesto_familiar/servicios/open_banking/enable_banking.dart'
 import 'package:presupuesto_familiar/servicios/open_banking/proveedor_bancario.dart';
 import 'package:presupuesto_familiar/servicios/open_banking/servicio_sincronizacion_bancaria.dart';
 import 'package:presupuesto_familiar/servicios/servicio_cuentas_ahorro.dart';
+import 'package:presupuesto_familiar/servicios/almacen_secretos.dart';
 
 // Clave RSA de prueba (solo para los tests; no corresponde a ninguna aplicación real)
 const _clavePrivada = """-----BEGIN PRIVATE KEY-----
@@ -339,7 +340,10 @@ void main() {
           home: hijo,
         );
 
-    setUp(() => SharedPreferences.setMockInitialValues({}));
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      ConfigOpenBanking.secretos = AlmacenSecretosMemoria();
+    });
 
     testWidgets('la configuración guarda proveedor, credenciales y URL de vuelta', (tester) async {
       await tester.pumpWidget(app(const PantallaConexionBancos()));

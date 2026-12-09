@@ -5,6 +5,7 @@ import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'almacen.dart';
 import 'api.dart';
 import 'configuracion.dart';
+import 'ip_cliente.dart';
 import 'token_admin.dart';
 
 const String ayuda =
@@ -29,7 +30,7 @@ Uso: onbudget-servidor <comando>
 
 Variables de entorno: PUERTO (8080), DIRECCION (0.0.0.0), CARPETA_DATOS (/datos),
 TLS_CERTIFICADO y TLS_CLAVE (HTTPS propio, opcional), MAX_MB_CUERPO (25), CABECERA_IP (X-Real-IP),
-ADMIN_TOKEN (activa el panel web /admin).
+PROXIES_CONFIANZA (127.0.0.0/8,::1/128,172.16.0.0/12; "ninguno" sin proxy), ADMIN_TOKEN (activa el panel web /admin).
 ''';
 
 // Ejecuta un comando y devuelve el código de salida. [salida] es sustituible en tests.
@@ -157,6 +158,13 @@ Future<HttpServer> servir(Configuracion cfg, Almacen almacen, {StringSink? salid
   );
   if (contexto == null) {
     out.writeln('Aviso: sin TLS propio. Ponlo detrás de un proxy con HTTPS (Nginx, Caddy) o usa Tailscale.');
+  }
+  final invalidos = [
+    for (final t in cfg.proxiesConfianza)
+      if (RedIp.leer(t) == null) t,
+  ];
+  if (invalidos.isNotEmpty) {
+    out.writeln('Aviso: PROXIES_CONFIANZA tiene redes no válidas que se ignoran: ${invalidos.join(', ')}');
   }
   if (cfg.tokenAdmin == null) {
     out.writeln('Panel /admin desactivado (define ADMIN_TOKEN para activarlo).');

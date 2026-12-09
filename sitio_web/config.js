@@ -6,7 +6,7 @@ window.ON_BUDGET = {
   // Nombre o razón social que firma la política de privacidad (p. ej. 'Ángel ...')
   titular: '',
   // Correo de contacto público (el mismo que pongas en Play Console)
-  email: '',
+  email: 'contact.onbudget@gmail.com',
 
   // Donaciones: pega el enlace completo
   paypal: '',        // p. ej. 'https://www.paypal.com/donate/?hosted_button_id=XXXX' o 'https://paypal.me/tuusuario'

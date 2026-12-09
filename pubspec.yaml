@@ -3,7 +3,7 @@ description: Calculadora de presupuesto familiar
 publish_to: 'none'
 
 # El número tras '+' lo sustituye el CI por el nº de ejecución para que cada APK actualice al anterior.
-version: 1.0.0+1
+version: 1.0.1+1
 
 environment:
   sdk: '^3.13.0'

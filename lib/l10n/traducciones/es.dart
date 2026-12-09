@@ -3,7 +3,7 @@
 // guardado en base de datos es siempre el nombre en español.
 const Map<String, String> es = {
   // General
-  'appTitle': 'On Budget',
+  'appTitle': 'Qolqa',
   'editar': 'Editar',
   'borrar': 'Borrar',
   'guardar': 'Guardar',

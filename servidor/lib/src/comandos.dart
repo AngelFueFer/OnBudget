@@ -10,7 +10,7 @@ import 'token_admin.dart';
 
 const String ayuda =
     '''
-On Budget · servidor de sincronización ${Configuracion.versionServidor}
+Qolqa · servidor de sincronización ${Configuracion.versionServidor}
 
 Uso: onbudget-servidor <comando>
 
@@ -154,7 +154,7 @@ Future<HttpServer> servir(Configuracion cfg, Almacen almacen, {StringSink? salid
   servidor.autoCompress = true;
   final esquema = contexto == null ? 'http' : 'https';
   out.writeln(
-    'On Budget servidor ${Configuracion.versionServidor} escuchando en $esquema://${cfg.direccion}:${cfg.puerto}',
+    'Qolqa servidor ${Configuracion.versionServidor} escuchando en $esquema://${cfg.direccion}:${cfg.puerto}',
   );
   if (contexto == null) {
     out.writeln('Aviso: sin TLS propio. Ponlo detrás de un proxy con HTTPS (Nginx, Caddy) o usa Tailscale.');

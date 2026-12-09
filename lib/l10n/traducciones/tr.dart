@@ -1,7 +1,7 @@
 // Türkçe metinler.
 const Map<String, String> tr = {
   // General
-  'appTitle': 'On Budget',
+  'appTitle': 'Qolqa',
   'editar': 'Düzenle',
   'borrar': 'Sil',
   'guardar': 'Kaydet',

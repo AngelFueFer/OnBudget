@@ -27,7 +27,7 @@ body:
     id: version
     attributes:
       label: Versión de la app
-      description: Ajustes de Android → Aplicaciones → On Budget.
+      description: Ajustes de Android → Aplicaciones → Qolqa.
     validations:
       required: true
   - type: input

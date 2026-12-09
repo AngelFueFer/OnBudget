@@ -1,6 +1,6 @@
 # Política de seguridad
 
-On Budget maneja datos financieros, así que nos tomamos en serio cualquier fallo de seguridad.
+Qolqa maneja datos financieros, así que nos tomamos en serio cualquier fallo de seguridad.
 
 ## Cómo informar de una vulnerabilidad
 

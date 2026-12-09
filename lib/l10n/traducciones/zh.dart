@@ -1,7 +1,7 @@
 // 简体中文文本。
 const Map<String, String> zh = {
   // General
-  'appTitle': 'On Budget',
+  'appTitle': 'Qolqa',
   'editar': '编辑',
   'borrar': '删除',
   'guardar': '保存',

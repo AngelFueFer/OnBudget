@@ -88,29 +88,39 @@ class Dispositivo {
   };
 }
 
+// Mes al que pertenece un cambio ('AAAA-MM'), o [periodoFijo] para lo que el móvil guarda siempre
+// (ahorros, inversiones). Es lo único legible del cambio: permite que el móvil guarde solo el mes
+// en curso y pida los anteriores cuando los necesita. El servidor no ve importes ni conceptos.
+const String periodoFijo = 'fijos';
+final RegExp _formatoPeriodo = RegExp(r'^(fijos|\d{4}-(0[1-9]|1[0-2]))$');
+bool periodoValido(String periodo) => _formatoPeriodo.hasMatch(periodo);
+
 class Cambio {
   final int secuencia;
   final String dispositivo;
+  final String periodo;
   final Uint8List datos; // Paquete cifrado tal cual lo envió la app
   final DateTime recibido;
 
-  Cambio(this.secuencia, this.dispositivo, this.datos, this.recibido);
+  Cambio(this.secuencia, this.dispositivo, this.periodo, this.datos, this.recibido);
 
   Map<String, Object?> toJson() => {
     'secuencia': secuencia,
     'dispositivo': dispositivo,
+    'periodo': periodo,
     'datos': base64.encode(datos),
     'recibido': recibido.toIso8601String(),
   };
 }
 
 class Instantanea {
+  final String periodo;
   final int hasta;
   final String dispositivo;
   final Uint8List datos;
   final DateTime fecha;
 
-  Instantanea(this.hasta, this.dispositivo, this.datos, this.fecha);
+  Instantanea(this.periodo, this.hasta, this.dispositivo, this.datos, this.fecha);
 }
 
 // Toda la persistencia del servidor, en un único archivo SQLite dentro de la carpeta de datos.
@@ -211,6 +221,20 @@ class Almacen {
           valor BLOB NOT NULL
         );
         ALTER TABLE bovedas ADD COLUMN generacion_clave INTEGER NOT NULL DEFAULT 1;
+        ALTER TABLE cambios ADD COLUMN periodo TEXT NOT NULL DEFAULT '$periodoFijo';
+        CREATE INDEX idx_cambios_periodo ON cambios(boveda, periodo, secuencia);
+        CREATE TABLE instantaneas_v3(
+          boveda TEXT NOT NULL REFERENCES bovedas(id) ON DELETE CASCADE,
+          periodo TEXT NOT NULL,
+          hasta INTEGER NOT NULL,
+          dispositivo TEXT NOT NULL,
+          datos BLOB NOT NULL,
+          fecha TEXT NOT NULL,
+          PRIMARY KEY (boveda, periodo)
+        );
+        INSERT INTO instantaneas_v3 SELECT boveda, '$periodoFijo', hasta, dispositivo, datos, fecha FROM instantaneas;
+        DROP TABLE instantaneas;
+        ALTER TABLE instantaneas_v3 RENAME TO instantaneas;
       ''');
     }
     // Las versiones futuras del esquema se añadirán aquí con "if (version < N)"
@@ -605,51 +629,82 @@ class Almacen {
   // --- Cambios ---
 
   // Guarda los paquetes en orden, en una transacción, y devuelve sus números de secuencia
-  List<int> guardarCambios(String boveda, String usuario, String dispositivo, List<Uint8List> paquetes) =>
-      _transaccion(() {
-        final secuencias = <int>[];
-        final fecha = _fecha();
-        final sentencia = _db.prepare(
-          'INSERT INTO cambios(boveda, usuario, dispositivo, datos, recibido) VALUES (?, ?, ?, ?, ?)',
-        );
-        try {
-          for (final datos in paquetes) {
-            sentencia.execute([boveda, usuario, dispositivo, datos, fecha]);
-            secuencias.add(_db.lastInsertRowId);
-          }
-        } finally {
-          sentencia.close();
-        }
-        return secuencias;
-      });
+  List<int> guardarCambios(
+    String boveda,
+    String usuario,
+    String dispositivo,
+    List<({String periodo, Uint8List datos})> paquetes,
+  ) => _transaccion(() {
+    final secuencias = <int>[];
+    final fecha = _fecha();
+    final sentencia = _db.prepare(
+      'INSERT INTO cambios(boveda, usuario, dispositivo, periodo, datos, recibido) VALUES (?, ?, ?, ?, ?, ?)',
+    );
+    try {
+      for (final p in paquetes) {
+        sentencia.execute([boveda, usuario, dispositivo, p.periodo, p.datos, fecha]);
+        secuencias.add(_db.lastInsertRowId);
+      }
+    } finally {
+      sentencia.close();
+    }
+    return secuencias;
+  });
 
-  List<Cambio> cambiosDesde(String boveda, int desde, int limite) => _db
-      .select('SELECT * FROM cambios WHERE boveda = ? AND secuencia > ? ORDER BY secuencia LIMIT ?', [
-        boveda,
-        desde,
-        limite,
-      ])
-      .map(
-        (f) => Cambio(
-          f['secuencia'] as int,
-          f['dispositivo'] as String,
-          Uint8List.fromList(f['datos'] as List<int>),
-          DateTime.parse(f['recibido'] as String),
-        ),
+  // Cambios posteriores a [desde]; con [periodos], solo los de esos meses
+  List<Cambio> cambiosDesde(String boveda, int desde, int limite, {List<String>? periodos}) {
+    final filtro = periodos == null ? '' : ' AND periodo IN (${List.filled(periodos.length, '?').join(', ')})';
+    return _db
+        .select('SELECT * FROM cambios WHERE boveda = ? AND secuencia > ?$filtro ORDER BY secuencia LIMIT ?', [
+          boveda,
+          desde,
+          ...?periodos,
+          limite,
+        ])
+        .map(
+          (f) => Cambio(
+            f['secuencia'] as int,
+            f['dispositivo'] as String,
+            f['periodo'] as String,
+            Uint8List.fromList(f['datos'] as List<int>),
+            DateTime.parse(f['recibido'] as String),
+          ),
+        )
+        .toList();
+  }
+
+  int ultimaSecuencia(String boveda) {
+    final f = _db.select(
+      'SELECT MAX(COALESCE((SELECT MAX(secuencia) FROM cambios WHERE boveda = ?1), 0), '
+      'COALESCE((SELECT MAX(hasta) FROM instantaneas WHERE boveda = ?1), 0)) AS ultima',
+      [boveda],
+    );
+    return f.first['ultima'] as int;
+  }
+
+  // Meses con datos en la bóveda, con cuántos cambios sueltos tienen y hasta dónde llega su instantánea
+  List<({String periodo, int cambios, int? hastaInstantanea})> periodos(String boveda) => _db
+      .select(
+        '''
+        SELECT p.periodo,
+          (SELECT COUNT(*) FROM cambios c WHERE c.boveda = ?1 AND c.periodo = p.periodo) AS cambios,
+          (SELECT hasta FROM instantaneas i WHERE i.boveda = ?1 AND i.periodo = p.periodo) AS hasta
+        FROM (SELECT periodo FROM cambios WHERE boveda = ?1 UNION SELECT periodo FROM instantaneas WHERE boveda = ?1) p
+        ORDER BY p.periodo
+      ''',
+        [boveda],
       )
+      .map((f) => (periodo: f['periodo'] as String, cambios: f['cambios'] as int, hastaInstantanea: f['hasta'] as int?))
       .toList();
-
-  int ultimaSecuencia(String boveda) =>
-      (_db.select('SELECT MAX(secuencia) FROM cambios WHERE boveda = ?', [boveda]).first.columnAt(0) as int?) ??
-      (instantanea(boveda)?.hasta ?? 0);
 
   // --- Instantáneas ---
 
-  Instantanea? instantanea(String boveda) {
-    final filas = _db.select('SELECT * FROM instantaneas WHERE boveda = ?', [boveda]);
+  Instantanea? instantanea(String boveda, {String periodo = periodoFijo}) {
+    final filas = _db.select('SELECT * FROM instantaneas WHERE boveda = ? AND periodo = ?', [boveda, periodo]);
     if (filas.isEmpty) return null;
     final f = filas.first;
     return Instantanea(
+      f['periodo'] as String,
       f['hasta'] as int,
       f['dispositivo'] as String,
       Uint8List.fromList(f['datos'] as List<int>),
@@ -658,19 +713,25 @@ class Almacen {
   }
 
   // Sustituye la instantánea y descarta los cambios que ya contiene, para que el historial no crezca sin límite
-  void guardarInstantanea(String boveda, String dispositivo, int hasta, Uint8List datos) =>
-      _transaccion(() => _escribirInstantanea(boveda, dispositivo, hasta, datos));
+  // Sustituye la instantánea de un mes y descarta los cambios de ese mes que ya contiene
+  void guardarInstantanea(
+    String boveda,
+    String dispositivo,
+    int hasta,
+    Uint8List datos, {
+    String periodo = periodoFijo,
+  }) => _transaccion(() => _escribirInstantanea(boveda, dispositivo, hasta, datos, periodo));
 
-  void _escribirInstantanea(String boveda, String dispositivo, int hasta, Uint8List datos) {
+  void _escribirInstantanea(String boveda, String dispositivo, int hasta, Uint8List datos, String periodo) {
     _db.execute(
       '''
-      INSERT INTO instantaneas(boveda, hasta, dispositivo, datos, fecha) VALUES (?, ?, ?, ?, ?)
-      ON CONFLICT(boveda) DO UPDATE SET hasta = excluded.hasta, dispositivo = excluded.dispositivo,
+      INSERT INTO instantaneas(boveda, periodo, hasta, dispositivo, datos, fecha) VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(boveda, periodo) DO UPDATE SET hasta = excluded.hasta, dispositivo = excluded.dispositivo,
         datos = excluded.datos, fecha = excluded.fecha
     ''',
-      [boveda, hasta, dispositivo, datos, _fecha()],
+      [boveda, periodo, hasta, dispositivo, datos, _fecha()],
     );
-    _db.execute('DELETE FROM cambios WHERE boveda = ? AND secuencia <= ?', [boveda, hasta]);
+    _db.execute('DELETE FROM cambios WHERE boveda = ? AND periodo = ? AND secuencia <= ?', [boveda, periodo, hasta]);
   }
 
   // --- Rotación de la clave de la bóveda ---
@@ -685,7 +746,7 @@ class Almacen {
     required Map<String, Uint8List> clavesPorUsuario,
     required String dispositivo,
     required int hasta,
-    required Uint8List instantanea,
+    required Map<String, Uint8List> instantaneas,
   }) => _transaccion(() {
     final b = this.boveda(boveda);
     if (b == null) return 'boveda_no_existe';
@@ -704,8 +765,15 @@ class Almacen {
         e.key,
       ]);
     }
+    // Cada mes con datos tiene que llegar recifrado con la clave nueva
+    final existentes = {for (final p in periodos(boveda)) p.periodo};
+    if (!existentes.every(instantaneas.containsKey) || !instantaneas.keys.every(periodoValido)) {
+      return 'periodos_incompletos';
+    }
     _db.execute('UPDATE bovedas SET generacion_clave = generacion_clave + 1 WHERE id = ?', [boveda]);
-    _escribirInstantanea(boveda, dispositivo, hasta, instantanea);
+    for (final e in instantaneas.entries) {
+      _escribirInstantanea(boveda, dispositivo, hasta, e.value, e.key);
+    }
     return null;
   });
 

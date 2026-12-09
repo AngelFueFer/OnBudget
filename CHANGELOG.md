@@ -10,6 +10,7 @@ Formato: una entrada por versión de la app (`vX.Y.Z`) y del servidor (`servidor
 - Rotación de la clave de una bóveda (`PUT /v2/bovedas/{id}/clave`) con `generacionClave`: al quitar a alguien, deja de poder leer lo nuevo.
 - La IP real (`X-Real-IP`) solo se acepta desde proxies de confianza (`PROXIES_CONFIANZA`).
 - La imagen solo se publica al crear una etiqueta `servidor-v*` o lanzando el workflow a mano.
+- Datos por mes: cada cambio lleva su mes (`AAAA-MM` o `fijos`), se pueden pedir solo unos meses, cada mes tiene su instantánea y `GET /v2/bovedas/{id}/periodos` lista los meses. Así el móvil guarda solo el mes en curso.
 - Esquema de base de datos v3 (se actualiza solo al arrancar).
 
 ## App 1.0.1 (sin publicar)

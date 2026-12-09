@@ -83,7 +83,8 @@ class ApiServidor {
       ..get('/v2/bovedas/<boveda>/cambios', _bajarCambios)
       ..get('/v2/bovedas/<boveda>/instantanea', _bajarInstantanea)
       ..put('/v2/bovedas/<boveda>/instantanea', _subirInstantanea)
-      ..put('/v2/bovedas/<boveda>/clave', _rotarClave);
+      ..put('/v2/bovedas/<boveda>/clave', _rotarClave)
+      ..get('/v2/bovedas/<boveda>/periodos', _listarPeriodos);
 
     final conSesion = const Pipeline().addMiddleware(_exigirSesion()).addHandler(privado.call);
     final api = Cascade(statusCodes: [404, 405]).add(publico.call).add(conSesion).handler;
@@ -426,12 +427,24 @@ class ApiServidor {
     final lista = cuerpo['cambios'];
     if (lista is! List || lista.isEmpty) throw const ErrorApi(400, 'falta_cambios');
     if (lista.length > config.maxCambiosPorEnvio) throw const ErrorApi(413, 'demasiados_cambios');
-    final paquetes = <Uint8List>[];
+    // Cada cambio es el paquete en base64 (va a «fijos») o {"periodo": "AAAA-MM", "datos": "..."}
+    final paquetes = <({String periodo, Uint8List datos})>[];
     for (final c in lista) {
-      if (c is! String) throw const ErrorApi(400, 'falta_cambios');
-      final datos = base64.decode(c);
+      final String texto;
+      var periodo = periodoFijo;
+      if (c is String) {
+        texto = c;
+      } else if (c is Map && c['datos'] is String) {
+        texto = c['datos'] as String;
+        final p = c['periodo'] ?? periodoFijo;
+        if (p is! String || !periodoValido(p)) throw const ErrorApi(400, 'periodo_invalido');
+        periodo = p;
+      } else {
+        throw const ErrorApi(400, 'falta_cambios');
+      }
+      final datos = base64.decode(texto);
       if (datos.isEmpty || datos.length > config.maxBytesCambio) throw const ErrorApi(413, 'cambio_demasiado_grande');
-      paquetes.add(datos);
+      paquetes.add((periodo: periodo, datos: datos));
     }
     final secuencias = almacen.guardarCambios(boveda, d.usuario, d.id, paquetes);
     return _respuesta({'secuencias': secuencias, 'ultima': secuencias.last});
@@ -443,13 +456,17 @@ class ApiServidor {
     if (desde < 0) throw const ErrorApi(400, 'desde_invalido');
     final pedido = int.tryParse(r.url.queryParameters['limite'] ?? '') ?? config.maxCambiosPorDescarga;
     final limite = pedido.clamp(1, config.maxCambiosPorDescarga);
+    final periodos = _periodosPedidos(r);
 
-    // Si lo que falta ya se compactó en una instantánea, la app debe descargarla primero
-    final inst = almacen.instantanea(boveda);
-    if (inst != null && desde < inst.hasta) {
-      throw const ErrorApi(409, 'instantanea_necesaria');
+    // Si lo que falta de alguno de esos meses ya se compactó en su instantánea, la app debe descargarla primero
+    final necesarias = [
+      for (final p in almacen.periodos(boveda))
+        if ((periodos == null || periodos.contains(p.periodo)) && (p.hastaInstantanea ?? 0) > desde) p.periodo,
+    ];
+    if (necesarias.isNotEmpty) {
+      return _respuesta({'error': 'instantanea_necesaria', 'periodos': necesarias}, estado: 409);
     }
-    final cambios = almacen.cambiosDesde(boveda, desde, limite + 1);
+    final cambios = almacen.cambiosDesde(boveda, desde, limite + 1, periodos: periodos);
     final hayMas = cambios.length > limite;
     final pagina = hayMas ? cambios.sublist(0, limite) : cambios;
     return _respuesta({
@@ -459,11 +476,43 @@ class ApiServidor {
     });
   }
 
+  // ?periodos=2026-11,2026-12,fijos (sin el parámetro: todos)
+  static List<String>? _periodosPedidos(Request r) {
+    final texto = r.url.queryParameters['periodos'];
+    if (texto == null) return null;
+    final lista = [
+      for (final p in texto.split(','))
+        if (p.trim().isNotEmpty) p.trim(),
+    ];
+    if (lista.isEmpty || lista.length > 120 || !lista.every(periodoValido)) {
+      throw const ErrorApi(400, 'periodo_invalido');
+    }
+    return lista;
+  }
+
+  static String _periodo(Request r) {
+    final p = r.url.queryParameters['periodo'] ?? periodoFijo;
+    if (!periodoValido(p)) throw const ErrorApi(400, 'periodo_invalido');
+    return p;
+  }
+
+  Response _listarPeriodos(Request r, String boveda) {
+    _exigirMiembro(r, boveda);
+    return _respuesta({
+      'ultima': almacen.ultimaSecuencia(boveda),
+      'periodos': [
+        for (final p in almacen.periodos(boveda))
+          {'periodo': p.periodo, 'cambios': p.cambios, 'instantanea': p.hastaInstantanea},
+      ],
+    });
+  }
+
   Response _bajarInstantanea(Request r, String boveda) {
     _exigirMiembro(r, boveda);
-    final inst = almacen.instantanea(boveda);
+    final inst = almacen.instantanea(boveda, periodo: _periodo(r));
     if (inst == null) throw const ErrorApi(404, 'sin_instantanea');
     return _respuesta({
+      'periodo': inst.periodo,
       'hasta': inst.hasta,
       'generacionClave': almacen.boveda(boveda)!.generacionClave,
       'dispositivo': inst.dispositivo,
@@ -480,7 +529,8 @@ class ApiServidor {
     if (hasta is! int || hasta < 0 || hasta > almacen.ultimaSecuencia(boveda)) {
       throw const ErrorApi(400, 'hasta_invalido');
     }
-    final actual = almacen.instantanea(boveda);
+    final periodo = _periodo(r);
+    final actual = almacen.instantanea(boveda, periodo: periodo);
     // Nunca se retrocede: una instantánea más antigua que la guardada perdería cambios
     if (actual != null && hasta < actual.hasta) throw const ErrorApi(409, 'instantanea_antigua');
     almacen.guardarInstantanea(
@@ -488,6 +538,7 @@ class ApiServidor {
       _dispositivo(r).id,
       hasta,
       _binario(cuerpo, 'datos', max: config.maxBytesCuerpo),
+      periodo: periodo,
     );
     return Response(204);
   }
@@ -515,9 +566,19 @@ class ApiServidor {
       clavesPorUsuario: porUsuario,
       dispositivo: _dispositivo(r).id,
       hasta: hasta,
-      instantanea: _binario(cuerpo, 'datos', max: config.maxBytesCuerpo),
+      instantaneas: _instantaneasRotacion(cuerpo),
     );
-    if (error != null) throw ErrorApi(error == 'claves_incompletas' ? 400 : 409, error);
+    if (error != null) throw ErrorApi(error == 'cambios_nuevos' || error == 'clave_rotada' ? 409 : 400, error);
     return _respuesta({'generacionClave': almacen.boveda(boveda)!.generacionClave});
+  }
+
+  // {"instantaneas": {"fijos": "...", "2026-12": "..."}}; "datos" suelto equivale a solo «fijos»
+  Map<String, Uint8List> _instantaneasRotacion(Map<String, Object?> cuerpo) {
+    final mapa = cuerpo['instantaneas'];
+    if (mapa == null) return {periodoFijo: _binario(cuerpo, 'datos', max: config.maxBytesCuerpo)};
+    if (mapa is! Map || mapa.isEmpty) throw const ErrorApi(400, 'falta_instantaneas');
+    return {
+      for (final e in mapa.entries) '${e.key}': _binario({'datos': e.value}, 'datos', max: config.maxBytesCuerpo),
+    };
   }
 }

@@ -2,7 +2,7 @@
 
 Servidor autoalojado para sincronizar On Budget entre varios dispositivos, al estilo de Vaultwarden. Lo montas tú, en tu máquina, y la app solo se conecta a él si eliges «Conectar a mi servidor» al empezar.
 
-- **No ve tus datos.** La app cifra todo en el móvil antes de enviarlo (Argon2id + XChaCha20-Poly1305). El servidor guarda bloques cifrados, números de orden y fechas de recepción.
+- **No ve tus datos.** La app cifra todo en el móvil antes de enviarlo (Argon2id + XChaCha20-Poly1305). El servidor guarda bloques cifrados, números de orden, fechas de recepción y el mes al que pertenece cada cambio.
 - **No recibe tu contraseña.** La app manda una huella derivada de ella, y el servidor solo guarda un hash de esa huella.
 - **Sin registro abierto.** Para crear una bóveda hace falta un código de invitación que generas tú por comandos.
 - **Un único archivo de datos**: `datos/onbudget.sqlite3`.
@@ -226,13 +226,16 @@ Todas las respuestas son JSON. Los errores tienen la forma `{"error": "<código>
 | `GET /v2/bovedas/{id}/miembros` | Miembro | Miembros y permisos |
 | `PUT /v2/bovedas/{id}/miembros/{nombre}` | Propietario | Añade un miembro o cambia su permiso (`lectura`, `escritura`, `propietario`) |
 | `DELETE /v2/bovedas/{id}/miembros/{nombre}` | Propietario o uno mismo | Quita a un miembro o se sale de la bóveda |
-| `POST /v2/bovedas/{id}/cambios` | Escritura | Sube hasta 500 paquetes cifrados de 1 MB como máximo cada uno |
-| `GET /v2/bovedas/{id}/cambios?desde=N&limite=M` | Miembro | Descarga los cambios posteriores a N, por páginas |
-| `GET /v2/bovedas/{id}/instantanea` | Miembro | Copia completa cifrada |
-| `PUT /v2/bovedas/{id}/instantanea` | Escritura | Sube la copia completa; se descarta el historial anterior |
+| `POST /v2/bovedas/{id}/cambios` | Escritura | Sube hasta 500 paquetes cifrados de 1 MB como máximo cada uno, cada uno con su mes (`{"periodo": "AAAA-MM", "datos": "..."}`) o en «fijos» |
+| `GET /v2/bovedas/{id}/cambios?desde=N&limite=M&periodos=AAAA-MM,fijos` | Miembro | Descarga los cambios posteriores a N, por páginas; con `periodos`, solo los de esos meses |
+| `GET /v2/bovedas/{id}/periodos` | Miembro | Meses con datos, cambios sueltos de cada uno y hasta dónde llega su instantánea |
+| `GET /v2/bovedas/{id}/instantanea?periodo=AAAA-MM` | Miembro | Copia completa cifrada de un mes (sin `periodo`: «fijos») |
+| `PUT /v2/bovedas/{id}/instantanea?periodo=AAAA-MM` | Escritura | Sube la copia completa de un mes; se descartan los cambios de ese mes que ya contiene |
 | `PUT /v2/bovedas/{id}/clave` | Propietario | Cambia la clave de la bóveda: una copia nueva para cada miembro y la instantánea completa cifrada con ella |
 
 Quien no es miembro de una bóveda recibe `404`, igual que si no existiera.
+
+**Datos por mes.** El móvil solo guarda el mes en curso, los ahorros y las inversiones; los meses anteriores los pide al servidor cuando los abres. Para eso cada cambio lleva su mes (`AAAA-MM`) sin cifrar, o `fijos` para lo que el móvil guarda siempre. El servidor ve de qué mes es cada cambio, pero no los importes, los conceptos ni las categorías.
 
 Cada bóveda tiene una `generacionClave` que sube cada vez que se cambia su clave (por ejemplo al quitar a alguien). Si la app envía cambios o una instantánea indicando una generación que ya no es la actual, recibe `409 clave_rotada` y debe descargar la clave nueva antes de volver a cifrar.
 

@@ -21,6 +21,7 @@ import 'package:presupuesto_familiar/servicios/config_mercados.dart';
 import 'package:presupuesto_familiar/utilidades/isin.dart';
 import 'package:presupuesto_familiar/modelos/filtro_movimientos.dart';
 import 'package:presupuesto_familiar/modelos/division_presupuesto.dart';
+import 'package:presupuesto_familiar/modelos/lista_movimientos.dart';
 import 'package:presupuesto_familiar/servicios/api_bolsa.dart';
 import 'package:presupuesto_familiar/modelos/transaccion.dart';
 import 'package:presupuesto_familiar/modelos/activo.dart';
@@ -1014,6 +1015,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         final saldo = division.saldo;
         // El saldo y la barra no dependen del filtro; el filtro solo afecta a la lista
         final visibles = division.movimientos.where(_filtro.cumple).toList();
+        final filas = filasPorMes(visibles);
 
         return FutureBuilder<List<String>>(
           future: db.obtenerTopCategorias(),
@@ -1101,10 +1103,12 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
                         )
                       : ListView.builder(
                           // Con servidor propio, al final de la lista se pueden pedir los meses anteriores
-                          itemCount: visibles.length + (esMensual && _conServidor ? 1 : 0),
+                          itemCount: filas.length + (esMensual && _conServidor ? 1 : 0),
                           itemBuilder: (context, index) {
-                            if (index == visibles.length) return _construirBotonMesesAnteriores(l10n);
-                            final t = visibles[index];
+                            if (index == filas.length) return _construirBotonMesesAnteriores(l10n);
+                            final fila = filas[index];
+                            if (fila is SeparadorMes) return _construirSeparadorMes(l10n, fila.mes);
+                            final t = (fila as FilaMovimiento).transaccion;
                             final importe = _moneda.formatear(t.montoEnCentimos / AppNumbers.centimosEnEuro);
                             return Slidable(
                               key: ValueKey(t.id),
@@ -1141,7 +1145,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
                               child: ListTile(
                                 leading: Icon(_obtenerIconoPara(t.categoria), color: Theme.of(context).colorScheme.onSurfaceVariant),
                                 title: Text(l10n.concepto(t.concepto)),
-                                subtitle: Text(_subtituloTransaccion(l10n, t)),
+                                subtitle: Text('${l10n.fechaDiaMes(t.fecha)} · ${_subtituloTransaccion(l10n, t)}'),
                                 trailing: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -1168,6 +1172,22 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
           },
         );
       },
+    );
+  }
+
+  // Cabecera de cada mes en la lista de movimientos
+  Widget _construirSeparadorMes(AppLocalizations l10n, DateTime mes) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppNumbers.paddingStandard,
+        AppNumbers.paddingStandard,
+        AppNumbers.paddingStandard,
+        AppNumbers.paddingCorto,
+      ),
+      child: Text(
+        l10n.mesAnio(mes),
+        style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurfaceVariant),
+      ),
     );
   }
 

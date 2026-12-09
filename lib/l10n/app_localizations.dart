@@ -186,6 +186,13 @@ class AppLocalizations {
   String get sinLimiteEfectivo => _t('sinLimiteEfectivo');
   String get limiteEfectivoExplicacion => _t('limiteEfectivoExplicacion');
   String nombreMes(int mes) => _t('mes$mes');
+  // "8 dic": día de un movimiento en la lista
+  String fechaDiaMes(DateTime fecha) => _formatear('fechaDiaMes', {'dia': '${fecha.day}', 'mes': _t('mesCorto${fecha.month}')});
+  // "Diciembre 2026": separador de meses en la lista de movimientos
+  String mesAnio(DateTime fecha) {
+    final texto = _formatear('mesAnio', {'mes': nombreMes(fecha.month), 'anio': '${fecha.year}'});
+    return texto.isEmpty ? texto : texto[0].toUpperCase() + texto.substring(1);
+  }
   // --- Cuentas de ahorro ---
   String get cuentasAhorro => _t('cuentasAhorro');
   String get todasLasCuentas => _t('todasLasCuentas');

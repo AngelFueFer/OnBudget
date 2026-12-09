@@ -178,7 +178,7 @@ Guarda el `.jks` y las contraseñas fuera del repo: si se pierden, no se podrá 
 
 La web (`sitio_web/`) se publica sola en GitHub Pages al cambiarla en `main` (workflow `web.yml`).
 Los datos editables (correo, titular, enlaces de donación y de Google Play) están en `sitio_web/config.js`.
-La guía de publicación en Google Play está en `sitio_web/publicar.html`.
+La guía de publicación en Google Play está en `docs/publicar-google-play.html` (ábrela en local; no se publica en la web).
 
 ## Licencia
 

@@ -4,24 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Publicación en Google Play · On Budget</title>
+  <meta name="robots" content="noindex">
   <meta name="description" content="Guía interna para publicar On Budget en Google Play: pasos, formularios, textos de la ficha y lista de comprobación.">
   <meta name="robots" content="noindex">
-  <link rel="icon" href="favicon.png">
-  <link rel="stylesheet" href="estilos.css">
-  <script src="config.js"></script>
-  <script src="comun.js"></script>
+  <link rel="icon" href="../sitio_web/favicon.png">
+  <link rel="stylesheet" href="../sitio_web/estilos.css">
+  <script src="../sitio_web/config.js"></script>
+  <script src="../sitio_web/comun.js"></script>
 </head>
 <body>
   <header class="barra">
     <div class="barra-dentro">
-      <a class="marca" href="./"><img src="logo.png" alt="">On Budget</a>
+      <a class="marca" href="https://angelfuefer.github.io/OnBudget/"><img src="../sitio_web/logo.png" alt="">On Budget</a>
       <nav class="menu" aria-label="Secciones">
-        <a href="./">Inicio</a>
-        <a href="privacidad.html">Privacidad</a>
-        <a href="borrar-datos.html">Borrar datos</a>
-        <a href="soporte.html">Soporte</a>
-        <a href="comunidad.html">Comunidad</a>
-        <a href="index.html#donar">Apoyar</a>
+        <a href="https://angelfuefer.github.io/OnBudget/">Inicio</a>
+        <a href="https://angelfuefer.github.io/OnBudget/privacidad.html">Privacidad</a>
+        <a href="https://angelfuefer.github.io/OnBudget/borrar-datos.html">Borrar datos</a>
+        <a href="https://angelfuefer.github.io/OnBudget/soporte.html">Soporte</a>
+        <a href="https://angelfuefer.github.io/OnBudget/comunidad.html">Comunidad</a>
+        <a href="https://angelfuefer.github.io/OnBudget/index.html#donar">Apoyar</a>
       </nav>
     </div>
   </header>
@@ -33,7 +34,7 @@
     <h2 id="estado">1. Lista de comprobación</h2>
     <ul class="check">
       <li class="hecho">Nombre definitivo: <strong>On Budget</strong>.</li>
-      <li class="hecho">Web con política de privacidad (<a href="privacidad.html">es</a> / <a href="privacy.html">en</a>), <a href="borrar-datos.html">borrado de datos</a> y <a href="soporte.html">soporte</a>.</li>
+      <li class="hecho">Web con política de privacidad (<a href="https://angelfuefer.github.io/OnBudget/privacidad.html">es</a> / <a href="https://angelfuefer.github.io/OnBudget/privacy.html">en</a>), <a href="https://angelfuefer.github.io/OnBudget/borrar-datos.html">borrado de datos</a> y <a href="https://angelfuefer.github.io/OnBudget/soporte.html">soporte</a>.</li>
       <li class="hecho">Permiso de Internet en la build release (faltaba: la conexión con el banco y las cotizaciones no funcionaban en el APK publicado).</li>
       <li class="hecho">Quitado el permiso <code>REQUEST_IGNORE_BATTERY_OPTIMIZATIONS</code>, que Play rechaza en apps como esta. La app abre la lista de batería de Android.</li>
       <li class="hecho">Aviso destacado antes de pedir el acceso a notificaciones (texto en la pantalla de tarjetas antes del botón).</li>
@@ -276,7 +277,7 @@ Danke fürs Testen! Fehler bitte über die Support-Seite melden.</pre></div>
           No cuenta para los 14 días.</p></li>
       <li><h3>Grupo de testers</h3>
         <p>Crea un Grupo de Google (p. ej. «onbudget-testers»), permite que cualquiera se una y pon su enlace en <code>config.js → grupoTesters</code>.
-          La web ya muestra los pasos en <a href="index.html#probar">Probar la beta</a>.</p></li>
+          La web ya muestra los pasos en <a href="https://angelfuefer.github.io/OnBudget/index.html#probar">Probar la beta</a>.</p></li>
       <li><h3>Prueba cerrada</h3>
         <p>Pruebas → Prueba cerrada → Alpha → Testers → añade el Grupo de Google. Crea la versión con el mismo AAB y envíala a revisión
           (la primera revisión puede tardar unos días). Copia el enlace de suscripción en <code>config.js → pruebaPlay</code>.</p></li>
@@ -303,7 +304,7 @@ Danke fürs Testen! Fehler bitte über die Support-Seite melden.</pre></div>
     </ol>
   </main>
   <footer>
-    <p>© 2026 <span data-dato="titular">On Budget</span> · <a href="privacidad.html">Privacidad</a> · <a href="privacy.html">Privacy (EN)</a> · <a href="borrar-datos.html">Borrar datos</a> · <a href="soporte.html">Soporte</a></p>
+    <p>© 2026 <span data-dato="titular">On Budget</span> · <a href="https://angelfuefer.github.io/OnBudget/privacidad.html">Privacidad</a> · <a href="https://angelfuefer.github.io/OnBudget/privacy.html">Privacy (EN)</a> · <a href="https://angelfuefer.github.io/OnBudget/borrar-datos.html">Borrar datos</a> · <a href="https://angelfuefer.github.io/OnBudget/soporte.html">Soporte</a> · <a href="https://angelfuefer.github.io/OnBudget/servidor.html">Tu propio servidor</a></p>
     <p class="tema">Tema: <button type="button" data-tema="auto">Automático</button> <button type="button" data-tema="claro">Claro</button> <button type="button" data-tema="oscuro">Oscuro</button></p>
     <p>Código abierto con licencia <a href="https://github.com/AngelFueFer/OnBudget/blob/main/LICENSE">AGPL-3.0</a> · <a href="https://github.com/AngelFueFer/OnBudget">GitHub</a> · Sin cookies, sin anuncios y sin estadísticas de visitas.</p>
   </footer>

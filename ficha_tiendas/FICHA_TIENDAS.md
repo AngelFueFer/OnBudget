@@ -1,6 +1,6 @@
 # Ficha para Google Play y App Store
 
-> La versión actualizada (textos en 4 idiomas, Data safety y guía de prueba cerrada) está en `sitio_web/publicar.html`, publicada en https://angelfuefer.github.io/OnBudget/publicar.html. Este archivo queda como referencia para App Store.
+> La versión actualizada (textos en 4 idiomas, Data safety y guía de prueba cerrada) está en `docs/publicar-google-play.html` (solo en el repositorio). Este archivo queda como referencia para App Store.
 
 Sustituye `[DOMINIO]`, `[TITULAR]` y `[EMAIL SOPORTE]` aquí y en `sitio_web/`.
 

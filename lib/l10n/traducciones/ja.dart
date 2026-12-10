@@ -1,7 +1,7 @@
 // 日本語のテキスト。
 const Map<String, String> ja = {
   // General
-  'appTitle': 'Qolqa',
+  'appTitle': 'On Budget',
   'editar': '編集',
   'borrar': '削除',
   'guardar': '保存',

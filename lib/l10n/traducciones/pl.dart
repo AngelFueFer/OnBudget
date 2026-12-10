@@ -1,7 +1,7 @@
 // Teksty po polsku.
 const Map<String, String> pl = {
   // General
-  'appTitle': 'Qolqa',
+  'appTitle': 'On Budget',
   'editar': 'Edytuj',
   'borrar': 'Usuń',
   'guardar': 'Zapisz',

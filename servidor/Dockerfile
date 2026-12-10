@@ -1,4 +1,4 @@
-# Imagen del servidor de sincronización de Qolqa (linux/amd64 y linux/arm64).
+# Imagen del servidor de sincronización de On Budget (linux/amd64 y linux/arm64).
 # sqlite3 3.x trae su propia SQLite con "build hooks", por eso se compila con "dart build cli"
 # (dart compile exe no admite hooks) y se copia la carpeta bundle entera (binario + lib/libsqlite3.so).
 

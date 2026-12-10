@@ -10,7 +10,10 @@ void main() {
   final b = GlobalKey();
   final ausente = GlobalKey(); // Nunca está en pantalla: su paso se salta solo
 
+  bool? resultado; // Lo que devuelve mostrarTutorial: si llegó a verse algún paso
+
   Future<void> abrir(WidgetTester tester, List<PasoTutorial> pasos) async {
+    resultado = null;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: const [
@@ -28,7 +31,7 @@ void main() {
                 SizedBox(key: a, width: 100, height: 40),
                 const SizedBox(height: 300),
                 SizedBox(key: b, width: 100, height: 40),
-                TextButton(onPressed: () => mostrarTutorial(context, pasos), child: const Text('abrir')),
+                TextButton(onPressed: () async => resultado = await mostrarTutorial(context, pasos), child: const Text('abrir')),
               ],
             ),
           ),
@@ -68,5 +71,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Paso A'), findsNothing);
     expect(find.text('abrir'), findsOneWidget);
+    expect(resultado, isTrue);
+  });
+
+  testWidgets('el primer paso espera a que se pinte lo que señala (datos que tardan en cargar)', (tester) async {
+    final tardio = GlobalKey();
+    final aparece = ValueNotifier(false);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.idiomasSoportados,
+        locale: const Locale('es'),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Column(
+              children: [
+                ValueListenableBuilder<bool>(
+                  valueListenable: aparece,
+                  builder: (_, si, _) => si ? SizedBox(key: tardio, width: 100, height: 40) : const SizedBox.shrink(),
+                ),
+                TextButton(
+                  onPressed: () async => resultado = await mostrarTutorial(context, [
+                    PasoTutorial(objetivos: [tardio], titulo: 'Paso tardío', texto: ''),
+                  ]),
+                  child: const Text('abrir'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('abrir'));
+    await tester.pump(const Duration(seconds: 4));
+    aparece.value = true;
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(find.text('Paso tardío'), findsOneWidget);
+    aparece.dispose();
+  });
+
+  testWidgets('devuelve false si no se pudo señalar nada, para intentarlo otro día', (tester) async {
+    await abrir(tester, [PasoTutorial(objetivos: [ausente], titulo: 'Paso fantasma', texto: '')]);
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pumpAndSettle();
+    expect(find.text('Paso fantasma'), findsNothing);
+    expect(resultado, isFalse);
   });
 }

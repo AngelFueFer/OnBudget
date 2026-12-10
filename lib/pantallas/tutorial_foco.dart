@@ -17,9 +17,12 @@ class PasoTutorial {
 
 // Tutorial sobre la propia pantalla: oscurece todo menos lo que se explica y muestra una tarjeta al lado.
 // Tocar en cualquier sitio o «Siguiente» avanza; «Saltar» lo cierra. Los pasos cuyo objetivo no está
-// en pantalla se saltan solos. Devuelve cuando el usuario termina o salta.
-Future<void> mostrarTutorial(BuildContext context, List<PasoTutorial> pasos) async {
-  if (pasos.isEmpty) return;
+// en pantalla se saltan solos. Devuelve cuando el usuario termina o salta: true si llegó a verse
+// algún paso (si no se pudo señalar nada, quien lo llama puede volver a intentarlo otro día).
+Future<bool> mostrarTutorial(BuildContext context, List<PasoTutorial> pasos) async {
+  if (pasos.isEmpty) return false;
+  // Se apunta aquí si llega a mostrarse un paso, se cierre como se cierre (Saltar, Entendido o atrás)
+  final visto = ValueNotifier(false);
   await Navigator.of(context).push(
     PageRouteBuilder<void>(
       opaque: false,
@@ -28,15 +31,19 @@ Future<void> mostrarTutorial(BuildContext context, List<PasoTutorial> pasos) asy
       reverseTransitionDuration: const Duration(milliseconds: AppNumbers.msAnimacionTutorial),
       pageBuilder: (context, animacion, _) => FadeTransition(
         opacity: animacion,
-        child: _Tutorial(pasos: pasos),
+        child: _Tutorial(pasos: pasos, visto: visto),
       ),
     ),
   );
+  final resultado = visto.value;
+  visto.dispose();
+  return resultado;
 }
 
 class _Tutorial extends StatefulWidget {
   final List<PasoTutorial> pasos;
-  const _Tutorial({required this.pasos});
+  final ValueNotifier<bool> visto;
+  const _Tutorial({required this.pasos, required this.visto});
 
   @override
   State<_Tutorial> createState() => _TutorialState();
@@ -61,13 +68,18 @@ class _TutorialState extends State<_Tutorial> {
       for (var i = indice; i < widget.pasos.length; i++) {
         final paso = widget.pasos[i];
         await paso.antes?.call();
-        final rect = await _esperarObjetivos(paso.objetivos);
+        // El primer paso espera más: al abrir la app los datos pueden tardar en pintarse
+        final rect = await _esperarObjetivos(
+          paso.objetivos,
+          _indice < 0 ? AppNumbers.msEsperaPrimerObjetivoTutorial : AppNumbers.msEsperaObjetivoTutorial,
+        );
         if (!mounted) return;
         if (rect != null) {
           setState(() {
             _indice = i;
             _foco = rect;
           });
+          widget.visto.value = true;
           return;
         }
       }
@@ -78,9 +90,9 @@ class _TutorialState extends State<_Tutorial> {
   }
 
   // Une lo que esté en pantalla de las piezas del paso; espera un poco a que se pinten (datos cargando)
-  Future<Rect?> _esperarObjetivos(List<GlobalKey> claves) async {
+  Future<Rect?> _esperarObjetivos(List<GlobalKey> claves, int msMaximo) async {
     const espera = Duration(milliseconds: 50);
-    for (var intento = 0; intento * espera.inMilliseconds < AppNumbers.msEsperaObjetivoTutorial; intento++) {
+    for (var intento = 0; intento * espera.inMilliseconds < msMaximo; intento++) {
       final rects = claves.map(_rectDe).whereType<Rect>();
       if (rects.isNotEmpty) return rects.reduce((a, b) => a.expandToInclude(b));
       await Future<void>.delayed(espera);

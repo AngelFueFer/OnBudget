@@ -15,7 +15,6 @@ Formato: una entrada por versión de la app (`vX.Y.Z`) y del servidor (`servidor
 
 ## App 1.0.1 (sin publicar)
 
-- La app pasa a llamarse **Qolqa** (antes On Budget). El identificador `app.onbudget` no cambia, así que se actualiza sin perder datos.
 - Seguridad: la clave privada de la conexión bancaria se guarda en el almacén seguro del sistema (Keystore en Android), con migración automática al abrir la app.
 - Las copias de seguridad de Android ya no incluyen secretos ni la bandeja de notificaciones del banco.
 - Sincronización opcional con tu propio servidor, cifrada de extremo a extremo (el móvil guarda el mes en curso; los meses anteriores se piden con conexión).

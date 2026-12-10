@@ -109,7 +109,7 @@ class AppStrings {
   static const String infoClaveCifrado = 'onbudget/v1/cifrado';
   static const String infoHuellaAcceso = 'onbudget/v1/acceso';
   static const String infoSobre = 'onbudget/v1/sobre';
-  static const String nombreBovedaPorDefecto = 'Qolqa';
+  static const String nombreBovedaPorDefecto = 'On Budget';
   // Mes de lo que el móvil guarda siempre (ahorros, inversiones, ajustes). El servidor usa el mismo nombre.
   static const String periodoFijo = 'fijos';
 }

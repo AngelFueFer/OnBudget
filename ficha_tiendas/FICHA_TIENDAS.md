@@ -6,7 +6,7 @@ Sustituye `[DOMINIO]`, `[TITULAR]` y `[EMAIL SOPORTE]` aquí y en `sitio_web/`.
 
 ## 0. Bloqueantes antes de subir nada
 
-- [x] **Nombre definitivo**: Qolqa.
+- [x] **Nombre definitivo**: On Budget.
 - [x] **applicationId / Bundle ID**: `app.onbudget`.
 - [x] ~~**Permiso `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`**~~ (quitado; la app abre la lista de batería) (`android/app/src/main/AndroidManifest.xml`): Google Play solo lo permite si la función principal no puede funcionar sin él; una app de presupuesto suele ser rechazada. Alternativa sin permiso: abrir `Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` y que el usuario lo cambie a mano.
 - [ ] **Aviso destacado para el acceso a notificaciones**: antes de pedir el permiso, una pantalla dentro de la app que diga qué se lee, para qué y que se queda en el móvil, con botón de aceptar/rechazar (política de Datos de usuario de Google Play).
@@ -16,7 +16,7 @@ Sustituye `[DOMINIO]`, `[TITULAR]` y `[EMAIL SOPORTE]` aquí y en `sitio_web/`.
 
 ## 1. Textos
 
-**Nombre** (máx. 30): `Qolqa: Presupuesto familiar`
+**Nombre** (máx. 30): `On Budget: Presupuesto familiar`
 
 **Descripción breve — Google Play** (máx. 80):
 > Controla gastos e ingresos de casa. Tus datos solo en tu móvil, sin anuncios.
@@ -30,7 +30,7 @@ Sustituye `[DOMINIO]`, `[TITULAR]` y `[EMAIL SOPORTE]` aquí y en `sitio_web/`.
 **Descripción completa** (máx. 4000; en App Store quita el bloque marcado como Android):
 
 ```
-Qolqa te ayuda a saber en qué se va el dinero de casa, sin complicaciones.
+On Budget te ayuda a saber en qué se va el dinero de casa, sin complicaciones.
 
 APUNTA EN SEGUNDOS
 • Ingresos y gastos por categorías, con accesos rápidos.

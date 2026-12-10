@@ -1,7 +1,7 @@
 // Textos en català.
 const Map<String, String> ca = {
   // General
-  'appTitle': 'Qolqa',
+  'appTitle': 'On Budget',
   'editar': 'Edita',
   'borrar': 'Esborra',
   'guardar': 'Desa',

@@ -1,4 +1,4 @@
-// Servidor autoalojado de sincronización de Qolqa
+// Servidor autoalojado de sincronización de On Budget
 library;
 
 export 'src/almacen.dart';

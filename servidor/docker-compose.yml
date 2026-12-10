@@ -1,4 +1,4 @@
-# Arranque rápido del servidor de Qolqa con Docker Compose.
+# Arranque rápido del servidor de On Budget con Docker Compose.
 # Uso: docker compose up -d   (desde esta carpeta)
 # Después: docker compose exec onbudget onbudget-servidor invitacion crear
 # El HTTPS lo pone Nginx o Tailscale delante (ver README.md).

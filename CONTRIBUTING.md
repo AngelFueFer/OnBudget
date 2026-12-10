@@ -1,6 +1,6 @@
-# Cómo contribuir a Qolqa
+# Cómo contribuir a On Budget
 
-¡Gracias por querer ayudar! Qolqa es una app de presupuesto doméstico **libre (AGPL-3.0)**, sin cuentas, sin anuncios y con los datos en el dispositivo.
+¡Gracias por querer ayudar! On Budget es una app de presupuesto doméstico **libre (AGPL-3.0)**, sin cuentas, sin anuncios y con los datos en el dispositivo.
 Cualquier ayuda cuenta: probar, reportar fallos, traducir, añadir el formato de tu banco o programar.
 
 > **English:** contributions in English are welcome too. Code, comments and commit messages in this repo are written in Spanish; we'll help you with that in review.
@@ -61,7 +61,7 @@ Nadie sube directamente a `main`: todo cambio, también los del mantenedor, entr
 
 ## Quién decide
 
-Qolqa lo mantiene [@AngelFueFer](https://github.com/AngelFueFer), que tiene la última palabra sobre qué entra.
+On Budget lo mantiene [@AngelFueFer](https://github.com/AngelFueFer), que tiene la última palabra sobre qué entra.
 Las decisiones se discuten en abierto en los issues y en los PRs. Quien contribuya de forma constante y con buen criterio
 puede pasar a ser mantenedor y revisar PRs de su parte (se añade a CODEOWNERS).
 

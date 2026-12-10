@@ -186,7 +186,55 @@ class AppLocalizations {
   String get sinLimiteEfectivo => _t('sinLimiteEfectivo');
   String get limiteEfectivoExplicacion => _t('limiteEfectivoExplicacion');
   String nombreMes(int mes) => _t('mes$mes');
+  // "8 dic": día de un movimiento en la lista
+  String fechaDiaMes(DateTime fecha) => _formatear('fechaDiaMes', {'dia': '${fecha.day}', 'mes': _t('mesCorto${fecha.month}')});
+  // "Diciembre 2026": separador de meses en la lista de movimientos
+  String mesAnio(DateTime fecha) {
+    final texto = _formatear('mesAnio', {'mes': nombreMes(fecha.month), 'anio': '${fecha.year}'});
+    return texto.isEmpty ? texto : texto[0].toUpperCase() + texto.substring(1);
+  }
+  // --- Tutoriales ---
+  String get saltarTutorial => _t('saltarTutorial');
+  String get entendido => _t('entendido');
+  String get verTutorial => _t('verTutorial');
+  String get verTutorialDescripcion => _t('verTutorialDescripcion');
+  String get tutorialPresupuestoTitulo => _t('tutorialPresupuestoTitulo');
+  String get tutorialPresupuestoTexto => _t('tutorialPresupuestoTexto');
+  String get tutorialVistaTitulo => _t('tutorialVistaTitulo');
+  String get tutorialVistaTexto => _t('tutorialVistaTexto');
+  String get tutorialCategoriasTitulo => _t('tutorialCategoriasTitulo');
+  String get tutorialCategoriasTexto => _t('tutorialCategoriasTexto');
+  String get tutorialBotonesTitulo => _t('tutorialBotonesTitulo');
+  String get tutorialBotonesTexto => _t('tutorialBotonesTexto');
+  String get tutorialFiltroTitulo => _t('tutorialFiltroTitulo');
+  String get tutorialFiltroTexto => _t('tutorialFiltroTexto');
+  String get tutorialAhorroTitulo => _t('tutorialAhorroTitulo');
+  String get tutorialAhorroTexto => _t('tutorialAhorroTexto');
+  String get tutorialCuentasTitulo => _t('tutorialCuentasTitulo');
+  String get tutorialCuentasTexto => _t('tutorialCuentasTexto');
+  String get tutorialInversionTitulo => _t('tutorialInversionTitulo');
+  String get tutorialInversionTexto => _t('tutorialInversionTexto');
+  String get tutorialAjustesTitulo => _t('tutorialAjustesTitulo');
+  String get tutorialAjustesTexto => _t('tutorialAjustesTexto');
+  String get tutorialBancoQueEsTitulo => _t('tutorialBancoQueEsTitulo');
+  String get tutorialBancoQueEsTexto => _t('tutorialBancoQueEsTexto');
+  String get tutorialBancoIdTitulo => _t('tutorialBancoIdTitulo');
+  String get tutorialBancoIdTexto => _t('tutorialBancoIdTexto');
+  String get tutorialBancoClaveTitulo => _t('tutorialBancoClaveTitulo');
+  String get tutorialBancoClaveTexto => _t('tutorialBancoClaveTexto');
+  String get tutorialBancoUrlTitulo => _t('tutorialBancoUrlTitulo');
+  String get tutorialBancoUrlTexto => _t('tutorialBancoUrlTexto');
+  String get tutorialBancoProbarTitulo => _t('tutorialBancoProbarTitulo');
+  String get tutorialBancoProbarTexto => _t('tutorialBancoProbarTexto');
   // --- Cuentas de ahorro ---
+  String get usoGasto => _t('usoGasto');
+  String get usoAmbos => _t('usoAmbos');
+  String get usoCuentasTitulo => _t('usoCuentasTitulo');
+  String get usoCuentasExplicacion => _t('usoCuentasExplicacion');
+  String get usoCuentasAviso => _t('usoCuentasAviso');
+  String get elegirUso => _t('elegirUso');
+  String ahorroBancoMenosMes(String banco, String mes) => _formatear('ahorroBancoMenosMes', {'banco': banco, 'mes': mes});
+  String ahorroSegunBanco(String banco) => _formatear('ahorroSegunBanco', {'banco': banco});
   String get cuentasAhorro => _t('cuentasAhorro');
   String get todasLasCuentas => _t('todasLasCuentas');
   String get anadirCuenta => _t('anadirCuenta');
@@ -334,7 +382,6 @@ class AppLocalizations {
   String get servidorPropioDescripcion => _t('servidorPropioDescripcion');
   String get urlServidor => _t('urlServidor');
   String get urlServidorInvalida => _t('urlServidorInvalida');
-  String get sincronizacionEnDesarrollo => _t('sincronizacionEnDesarrollo');
 
   // --- Onboarding ---
   String get aparienciaEIdioma => _t('aparienciaEIdioma');
@@ -381,6 +428,58 @@ class AppLocalizations {
   // --- Formulario de inversión ---
   String get cantidadTitulos => _t('cantidadTitulos');
   String get precioPorTitulo => _t('precioPorTitulo');
+
+  // Sincronización con servidor propio
+  String get sincronizacionAlTerminar => _t('sincronizacionAlTerminar');
+  String get sincronizacion => _t('sincronizacion');
+  String get sincronizacionDescripcion => _t('sincronizacionDescripcion');
+  String get entrar => _t('entrar');
+  String get crearCuenta => _t('crearCuenta');
+  String get usuarioServidor => _t('usuarioServidor');
+  String get contrasenaMaestra => _t('contrasenaMaestra');
+  String get repetirContrasena => _t('repetirContrasena');
+  String get codigoInvitacion => _t('codigoInvitacion');
+  String get avisoContrasenaMaestra => _t('avisoContrasenaMaestra');
+  String get avisoSubidaDatos => _t('avisoSubidaDatos');
+  String get preparandoCifrado => _t('preparandoCifrado');
+  String contrasenaCorta(String n) => _formatear('contrasenaCorta', {'n': n});
+  String get contrasenasNoCoinciden => _t('contrasenasNoCoinciden');
+  String conectadoComo(String usuario) => _formatear('conectadoComo', {'usuario': usuario});
+  String ultimaSincronizacion(String fecha) => _formatear('ultimaSincronizacion', {'fecha': fecha});
+  String get nuncaSincronizado => _t('nuncaSincronizado');
+  String get sincronizarAhora => _t('sincronizarAhora');
+  String get sincronizando => _t('sincronizando');
+  String get compartirPresupuesto => _t('compartirPresupuesto');
+  String get anadirPersona => _t('anadirPersona');
+  String get rolLectura => _t('rolLectura');
+  String get rolEscritura => _t('rolEscritura');
+  String get rolPropietario => _t('rolPropietario');
+  String get tu => _t('tu');
+  String get quitarDeBoveda => _t('quitarDeBoveda');
+  String quitarMiembroAviso(String usuario) => _formatear('quitarMiembroAviso', {'usuario': usuario});
+  String get huellaSeguridad => _t('huellaSeguridad');
+  String comprobarHuella(String usuario) => _formatear('comprobarHuella', {'usuario': usuario});
+  String miHuella(String huella) => _formatear('miHuella', {'huella': huella});
+  String get coincidenCompartir => _t('coincidenCompartir');
+  String get cerrarSesionServidor => _t('cerrarSesionServidor');
+  String get cerrarSesionAviso => _t('cerrarSesionAviso');
+  String get verMesesAnteriores => _t('verMesesAnteriores');
+  String mesCargado(String mes) => _formatear('mesCargado', {'mes': mes});
+  String get noHayMasMeses => _t('noHayMasMeses');
+  String get errorSinConexion => _t('errorSinConexion');
+  String get errorCredenciales => _t('errorCredenciales');
+  String get errorInvitacion => _t('errorInvitacion');
+  String get errorNombreEnUso => _t('errorNombreEnUso');
+  String get errorNombreInvalido => _t('errorNombreInvalido');
+  String get errorDemasiadosIntentos => _t('errorDemasiadosIntentos');
+  String get errorSesionCaducada => _t('errorSesionCaducada');
+  String get errorUsuarioNoExiste => _t('errorUsuarioNoExiste');
+  String get errorSoloPropietario => _t('errorSoloPropietario');
+  String get errorUltimoPropietario => _t('errorUltimoPropietario');
+  String get errorKdfInseguro => _t('errorKdfInseguro');
+  String get errorDatosDanados => _t('errorDatosDanados');
+  String get errorBovedaNoExiste => _t('errorBovedaNoExiste');
+  String errorServidorGenerico(String codigo) => _formatear('errorServidorGenerico', {'codigo': codigo});
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -1,6 +1,7 @@
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:presupuesto_familiar/constants/db_keys.dart';
+import 'package:presupuesto_familiar/servicios/almacen_secretos.dart';
 import 'package:presupuesto_familiar/servicios/open_banking/enable_banking.dart';
 import 'package:presupuesto_familiar/servicios/open_banking/proveedor_bancario.dart';
 
@@ -17,6 +18,8 @@ class ConfigOpenBanking {
 
   // Se puede sustituir en los tests
   static ProveedorBancario Function()? proveedorDePrueba;
+  // La clave privada da acceso a los movimientos del banco: va al almacén seguro, no a SharedPreferences
+  static AlmacenSecretos secretos = AlmacenSecretosSeguro();
 
   static bool get configurada => idAplicacion.isNotEmpty && clavePrivada.isNotEmpty && urlVuelta.isNotEmpty;
 
@@ -25,7 +28,7 @@ class ConfigOpenBanking {
     proveedor = TipoProveedor.values.where((t) => t.name == prefs.getString(DBKeys.proveedorBancario)).firstOrNull ??
         TipoProveedor.enableBanking;
     idAplicacion = prefs.getString(DBKeys.idAplicacionBancaria) ?? '';
-    clavePrivada = prefs.getString(DBKeys.clavePrivadaBancaria) ?? '';
+    clavePrivada = await _cargarClavePrivada(prefs);
     urlVuelta = prefs.getString(DBKeys.urlVueltaBancaria) ?? '';
     pais = prefs.getString(DBKeys.paisBancario) ?? 'ES';
   }
@@ -45,9 +48,35 @@ class ConfigOpenBanking {
     ConfigOpenBanking.pais = pais.trim().toUpperCase();
     await prefs.setString(DBKeys.proveedorBancario, proveedor.name);
     await prefs.setString(DBKeys.idAplicacionBancaria, ConfigOpenBanking.idAplicacion);
-    await prefs.setString(DBKeys.clavePrivadaBancaria, ConfigOpenBanking.clavePrivada);
+    await _guardarClavePrivada(prefs, ConfigOpenBanking.clavePrivada);
     await prefs.setString(DBKeys.urlVueltaBancaria, ConfigOpenBanking.urlVuelta);
     await prefs.setString(DBKeys.paisBancario, ConfigOpenBanking.pais);
+  }
+
+  // Versiones anteriores la guardaban en SharedPreferences: se mueve al almacén seguro la primera vez.
+  // Solo se borra la copia vieja después de guardar la nueva, para no perderla si algo falla.
+  static Future<String> _cargarClavePrivada(SharedPreferences prefs) async {
+    final segura = await secretos.leer(DBKeys.clavePrivadaBancaria);
+    final antigua = prefs.getString(DBKeys.clavePrivadaBancaria);
+    if (antigua == null) return segura ?? '';
+    if (segura == null || segura.isEmpty) {
+      try {
+        await secretos.guardar(DBKeys.clavePrivadaBancaria, antigua);
+      } catch (_) {
+        return antigua; // Sin almacén seguro disponible se sigue funcionando como antes
+      }
+    }
+    await prefs.remove(DBKeys.clavePrivadaBancaria);
+    return (segura == null || segura.isEmpty) ? antigua : segura;
+  }
+
+  static Future<void> _guardarClavePrivada(SharedPreferences prefs, String clave) async {
+    if (clave.isEmpty) {
+      await secretos.borrar(DBKeys.clavePrivadaBancaria);
+    } else {
+      await secretos.guardar(DBKeys.clavePrivadaBancaria, clave);
+    }
+    await prefs.remove(DBKeys.clavePrivadaBancaria);
   }
 
   // Proveedor elegido con las credenciales guardadas

@@ -46,10 +46,7 @@ Map<String, String> marcarCambios(
 // Fusión "último que escribe gana" campo a campo: de cada campo se queda el valor con el reloj
 // más reciente. Así, si un móvil cambia el importe y otro la categoría, se conservan ambos.
 // [local] es null si la fila aún no existe aquí. Devuelve la fila resultante, sin id local.
-Map<String, Object?> fusionarFila({
-  required Map<String, Object?>? local,
-  required Map<String, Object?> remota,
-}) {
+Map<String, Object?> fusionarFila({required Map<String, Object?>? local, required Map<String, Object?> remota}) {
   final relojesLocales = leerRelojes(local?[DBKeys.columnRelojes]);
   final relojesRemotos = leerRelojes(remota[DBKeys.columnRelojes]);
 
@@ -63,9 +60,8 @@ Map<String, Object?> fusionarFila({
     if (columnasMeta.contains(campo)) continue;
     final relojRemoto = relojesRemotos[campo];
     // Un campo que el remoto trae sin reloj solo rellena huecos (versión antigua de la app)
-    final gana = local == null ||
-        !resultado.containsKey(campo) ||
-        RelojHibrido.esPosterior(relojRemoto, relojesLocales[campo]);
+    final gana =
+        local == null || !resultado.containsKey(campo) || RelojHibrido.esPosterior(relojRemoto, relojesLocales[campo]);
     if (gana) {
       resultado[campo] = remota[campo];
       if (relojRemoto != null) relojes[campo] = relojRemoto;

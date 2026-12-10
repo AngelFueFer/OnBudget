@@ -73,7 +73,7 @@ jobs:
           apk="presupuesto-familiar.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$apk"
           gh release create "$etiqueta" "$apk" \
-            --title "On Budget $etiqueta" \
+            --title "Qolqa $etiqueta" \
             --notes "APK compilado desde ${GITHUB_SHA::7}. Instálalo en Android permitiendo «orígenes desconocidos»." \
             --target "$GITHUB_SHA" \
             --latest

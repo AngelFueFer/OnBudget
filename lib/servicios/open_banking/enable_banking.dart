@@ -224,7 +224,9 @@ class EnableBanking implements ProveedorBancario {
   @override
   Future<List<MovimientoExtracto>> movimientos(String cuentaUid, {required DateTime desde}) async {
     final resultado = <MovimientoExtracto>[];
-    final referencias = <String>{}; // Algunos bancos repiten movimientos entre páginas
+    // Algunos bancos repiten movimientos entre páginas. Otros reutilizan la misma referencia para
+    // movimientos distintos (varios Bizum del día), así que la referencia sola no basta: va con fecha e importe.
+    final referencias = <String>{};
     final claves = <String>{};
     String? continuacion;
     var paginas = 0;
@@ -235,7 +237,8 @@ class EnableBanking implements ProveedorBancario {
       });
       for (final t in ((datos['transactions'] as List?) ?? []).whereType<Map<String, dynamic>>()) {
         final referencia = t['entry_reference'];
-        if (referencia is String && referencia.isNotEmpty && !referencias.add(referencia)) continue;
+        final repetido = '$referencia|${t['booking_date']}|${(t['transaction_amount'] as Map?)?['amount']}|${t['credit_debit_indicator']}';
+        if (referencia is String && referencia.isNotEmpty && !referencias.add(repetido)) continue;
         final movimiento = movimientoDesdeJson(t);
         if (movimiento != null) resultado.add(movimiento);
       }

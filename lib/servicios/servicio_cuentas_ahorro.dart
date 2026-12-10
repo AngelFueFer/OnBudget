@@ -5,7 +5,9 @@ import 'package:presupuesto_familiar/constants/catalogo_bancos.dart';
 import 'package:presupuesto_familiar/constants/db_keys.dart';
 import 'package:presupuesto_familiar/utilidades/iban.dart';
 
-enum TipoCuenta { corriente, ahorro }
+// Para qué se usa una cuenta: gastos del mes (corriente), ahorro, o las dos cosas a la vez (mixta:
+// la nómina entra ahí y lo que sobra se queda). El nombre guardado nunca cambia: es el del enum.
+enum TipoCuenta { corriente, ahorro, mixta }
 
 // Conexión de una cuenta con su banco por Open Banking (ver servicios/open_banking)
 class EnlaceBancario {
@@ -82,7 +84,10 @@ class CuentaBancaria {
 
   bool get conectada => enlace != null;
 
-  bool get esAhorro => tipo == TipoCuenta.ahorro;
+  // Sale en Ahorro: las de ahorro y las que sirven para las dos cosas
+  bool get esAhorro => tipo != TipoCuenta.corriente;
+  // Con ella se paga el día a día (tarjetas, gastos del mes)
+  bool get esGasto => tipo != TipoCuenta.ahorro;
 
   BancoCatalogo? get bancoCatalogo => CatalogoBancos.porId(bancoId);
 
@@ -94,6 +99,7 @@ class CuentaBancaria {
     String? banco,
     bool? principal,
     double? tasa,
+    TipoCuenta? tipo,
     String? iban,
     String? bancoId,
     double? saldo,
@@ -109,7 +115,7 @@ class CuentaBancaria {
         banco: banco ?? this.banco,
         principal: principal ?? this.principal,
         tasa: tasa ?? this.tasa,
-        tipo: tipo,
+        tipo: tipo ?? this.tipo,
         iban: quitarIban ? null : iban ?? this.iban,
         bancoId: quitarBancoId ? null : bancoId ?? this.bancoId,
         saldo: saldo ?? this.saldo,
@@ -131,14 +137,15 @@ class CuentaBancaria {
         if (enlace != null) 'enlace': enlace!.toJson(),
       };
 
-  // Las cuentas guardadas antes de existir 'tipo' eran todas de ahorro
+  // Las cuentas guardadas antes de existir 'tipo' eran todas de ahorro. Un tipo desconocido
+  // (de una versión más nueva) se lee como ahorro.
   factory CuentaBancaria.fromJson(Map<String, dynamic> json) => CuentaBancaria(
         id: json['id'],
         nombre: json['nombre'],
         banco: json['banco'] ?? '',
         principal: json['principal'] ?? false,
         tasa: (json['tasa'] as num?)?.toDouble() ?? 0,
-        tipo: json['tipo'] == TipoCuenta.corriente.name ? TipoCuenta.corriente : TipoCuenta.ahorro,
+        tipo: TipoCuenta.values.where((t) => t.name == json['tipo']).firstOrNull ?? TipoCuenta.ahorro,
         iban: json['iban'],
         bancoId: json['bancoId'],
         saldo: (json['saldo'] as num?)?.toDouble(),
@@ -189,7 +196,7 @@ class ServicioCuentasAhorro {
     double? saldo,
   }) async {
     final cuentas = await cargarTodas();
-    final esPrimera = tipo == TipoCuenta.ahorro && !cuentas.any((c) => c.esAhorro);
+    final esPrimera = tipo != TipoCuenta.corriente && !cuentas.any((c) => c.esAhorro);
     double tasa = 0;
     if (esPrimera) {
       final prefs = await SharedPreferences.getInstance();
@@ -234,6 +241,26 @@ class ServicioCuentasAhorro {
               )
             : c)
         .toList());
+  }
+
+  // Cambia para qué se usa cada cuenta (id → tipo) y apunta que el usuario ya lo ha dicho
+  static Future<void> guardarUsos(Map<String, TipoCuenta> usos) async {
+    final cuentas = await cargarTodas();
+    await _guardar(cuentas.map((c) => usos.containsKey(c.id) ? c.copiar(tipo: usos[c.id]) : c).toList());
+    // Si la principal ya no es de ahorro, pasa a serlo la primera que lo sea
+    final actualizadas = await cargarTodas();
+    if (!actualizadas.any((c) => c.principal && c.esAhorro)) {
+      final nueva = actualizadas.where((c) => c.esAhorro).firstOrNull;
+      await _guardar(actualizadas.map((c) => c.copiar(principal: c.id == nueva?.id)).toList());
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(DBKeys.usoCuentasConfirmado, true);
+  }
+
+  // Con varias cuentas hay que saber para qué es cada una antes de calcular el ahorro
+  static Future<bool> faltaElegirUso() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (await cargarTodas()).length > 1 && !(prefs.getBool(DBKeys.usoCuentasConfirmado) ?? false);
   }
 
   // Guarda el saldo en el historial. Solo pasa a ser el saldo actual si no hay otro más reciente

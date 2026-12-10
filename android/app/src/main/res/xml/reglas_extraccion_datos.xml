@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 o superior. Se copia todo (presupuesto y ajustes) salvo los secretos:
+     - FlutterSecure*: clave privada del banco, cifrada con una clave del Keystore que no viaja en la copia
+       (restaurada en otro móvil no se podría descifrar y además no debe salir del dispositivo).
+     - escucha_notificaciones: textos de notificaciones del banco pendientes de procesar. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="FlutterSecureStorage.xml"/>
+        <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml"/>
+        <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration.xml"/>
+        <exclude domain="sharedpref" path="escucha_notificaciones.xml"/>
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="FlutterSecureStorage.xml"/>
+        <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml"/>
+        <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration.xml"/>
+        <exclude domain="sharedpref" path="escucha_notificaciones.xml"/>
+    </device-transfer>
+</data-extraction-rules>

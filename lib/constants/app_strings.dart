@@ -102,4 +102,14 @@ class AppStrings {
   // Dónde se guardan los datos (DBKeys.modoAlmacenamiento)
   static const String almacenamientoLocal = 'local';
   static const String almacenamientoServidor = 'servidor';
+
+  // Sincronización con servidor propio: etiquetas fijas del cifrado (nunca se traducen ni cambian,
+  // porque cambiarlas haría ilegibles los datos ya cifrados)
+  static const String kdfArgon2id = 'argon2id';
+  static const String infoClaveCifrado = 'onbudget/v1/cifrado';
+  static const String infoHuellaAcceso = 'onbudget/v1/acceso';
+  static const String infoSobre = 'onbudget/v1/sobre';
+  static const String nombreBovedaPorDefecto = 'Qolqa';
+  // Mes de lo que el móvil guarda siempre (ahorros, inversiones, ajustes). El servidor usa el mismo nombre.
+  static const String periodoFijo = 'fijos';
 }

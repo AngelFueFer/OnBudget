@@ -4,6 +4,7 @@ import 'package:presupuesto_familiar/constants/app_colors.dart';
 import 'package:presupuesto_familiar/constants/app_numbers.dart';
 import 'package:presupuesto_familiar/constants/catalogo_bancos.dart';
 import 'package:presupuesto_familiar/l10n/app_localizations.dart';
+import 'package:presupuesto_familiar/pantallas/dialogo_uso_cuentas.dart';
 import 'package:presupuesto_familiar/pantallas/campo_banco.dart';
 import 'package:presupuesto_familiar/pantallas/conectar_banco.dart';
 import 'package:presupuesto_familiar/pantallas/pantalla_importar_extracto.dart';
@@ -147,14 +148,7 @@ class _DialogoCuentaAhorroState extends State<_DialogoCuentaAhorro> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (esNueva) ...[
-              SegmentedButton<TipoCuenta>(
-                segments: [
-                  ButtonSegment(value: TipoCuenta.corriente, label: Text(l10n.corriente)),
-                  ButtonSegment(value: TipoCuenta.ahorro, label: Text(l10n.ahorro)),
-                ],
-                selected: {_tipo},
-                onSelectionChanged: (s) => setState(() => _tipo = s.first),
-              ),
+              selectorUsoCuenta(l10n, _tipo, (t) => setState(() => _tipo = t)),
               const SizedBox(height: AppNumbers.paddingMedio),
             ],
             // El IBAN va primero: al escribirlo o pegarlo se reconoce el banco

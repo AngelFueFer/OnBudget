@@ -4,6 +4,7 @@ import 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:presupuesto_familiar/constants/db_keys.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -19,6 +20,7 @@ import 'package:presupuesto_familiar/servicios/open_banking/enable_banking.dart'
 import 'package:presupuesto_familiar/servicios/open_banking/proveedor_bancario.dart';
 import 'package:presupuesto_familiar/servicios/open_banking/servicio_sincronizacion_bancaria.dart';
 import 'package:presupuesto_familiar/servicios/servicio_cuentas_ahorro.dart';
+import 'package:presupuesto_familiar/servicios/almacen_secretos.dart';
 
 // Clave RSA de prueba (solo para los tests; no corresponde a ninguna aplicación real)
 const _clavePrivada = """-----BEGIN PRIVATE KEY-----
@@ -339,7 +341,11 @@ void main() {
           home: hijo,
         );
 
-    setUp(() => SharedPreferences.setMockInitialValues({}));
+    setUp(() {
+      // El tutorial de la primera vez se prueba aparte (tutorial_test.dart)
+      SharedPreferences.setMockInitialValues({DBKeys.tutorialBancoVisto: true});
+      ConfigOpenBanking.secretos = AlmacenSecretosMemoria();
+    });
 
     testWidgets('la configuración guarda proveedor, credenciales y URL de vuelta', (tester) async {
       await tester.pumpWidget(app(const PantallaConexionBancos()));
@@ -406,6 +412,13 @@ void main() {
       final banco = [cargo('CAFETERIA SOL', 1.5, DateTime(2026, 11, 2)), cargo('CAFETERIA SOL', 1.5, DateTime(2026, 11, 3))];
       // Se empareja con el de fecha más cercana
       expect(ServicioExtractos.indicesYaImportados(banco, existentes, margenDias: 3), {1});
+    });
+
+    test('un apunte de Ahorro del mismo importe no tapa un movimiento del banco', () {
+      final ahorro = Transaccion(
+          montoEnCentimos: 30000, concepto: 'Ahorro', fecha: DateTime(2026, 11, 1), categoria: 'Ahorro', esIngreso: false, tarroDestino: 'Ahorro');
+      final banco = [cargo('TRANSFERENCIA ALQUILER', 300, DateTime(2026, 11, 2))];
+      expect(ServicioExtractos.indicesYaImportados(banco, [ahorro], margenDias: 3), isEmpty);
     });
 
     test('un apunte que ya coincide exacto no cubre además otro cargo', () {

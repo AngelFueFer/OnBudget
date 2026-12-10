@@ -48,4 +48,30 @@ class AppNumbers {
   static const double opacityLigera = 0.1;
   static const double opacityMedia = 0.2;
   static const double opacityAlt = 0.5;
+  // Tutorial: oscurecido del resto de la pantalla y hueco alrededor de lo que se explica
+  static const double opacidadTutorial = 0.78;
+  static const double margenFocoTutorial = 8;
+  static const double radioFocoTutorial = 16;
+  static const double anchoMaximoTarjetaTutorial = 420;
+  static const int msAnimacionTutorial = 250;
+  static const int msEsperaObjetivoTutorial = 2000; // Lo que se espera a que aparezca lo que se va a señalar
+
+  // Cifrado de la sincronización. La app no acepta parámetros de Argon2id más débiles que estos
+  // aunque el servidor los proponga (un servidor malicioso podría bajarlos para adivinar la contraseña).
+  static const int kdfMemoriaKiB = 65536;
+  static const int kdfIteraciones = 3;
+  static const int kdfParalelismo = 1;
+  static const int kdfMemoriaMinimaKiB = 19456; // mínimo de OWASP para Argon2id
+  static const int kdfIteracionesMinimas = 2;
+  static const int bytesSal = 16;
+  static const int bytesClave = 32;
+  static const int versionFormatoCifrado = 1;
+  static const int longitudMinimaContrasenaMaestra = 10;
+  // Paquetes de cambios: el servidor admite hasta 500 por envío y 1 MB cada uno
+  static const int filasPorPaquete = 200;
+  static const int maxPaquetesPorEnvio = 500;
+  // Tras tantos cambios sin instantánea, el móvil sube una copia completa para que el historial no crezca
+  static const int cambiosParaInstantanea = 1000;
+  static const int segundosEsperaServidor = 30;
+  static const int minutosEntreSincronizaciones = 2;
 }

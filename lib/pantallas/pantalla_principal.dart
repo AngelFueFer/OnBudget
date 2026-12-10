@@ -20,11 +20,19 @@ import 'package:presupuesto_familiar/servicios/servicio_cuentas_ahorro.dart';
 import 'package:presupuesto_familiar/servicios/config_mercados.dart';
 import 'package:presupuesto_familiar/utilidades/isin.dart';
 import 'package:presupuesto_familiar/modelos/filtro_movimientos.dart';
+import 'package:presupuesto_familiar/modelos/ahorro_real.dart';
 import 'package:presupuesto_familiar/modelos/division_presupuesto.dart';
+import 'package:presupuesto_familiar/modelos/lista_movimientos.dart';
 import 'package:presupuesto_familiar/servicios/api_bolsa.dart';
 import 'package:presupuesto_familiar/modelos/transaccion.dart';
 import 'package:presupuesto_familiar/modelos/activo.dart';
+import 'package:presupuesto_familiar/pantallas/dialogo_uso_cuentas.dart';
 import 'package:presupuesto_familiar/pantallas/pantalla_configuracion.dart';
+import 'package:presupuesto_familiar/pantallas/tutorial_foco.dart';
+import 'package:presupuesto_familiar/pantallas/pantalla_sincronizacion.dart';
+import 'package:presupuesto_familiar/sincronizacion/identificadores.dart';
+import 'package:presupuesto_familiar/sincronizacion/periodos.dart';
+import 'package:presupuesto_familiar/sincronizacion/servicio_sincronizacion.dart';
 import 'package:presupuesto_familiar/utilidades/diccionario_iconos.dart';
 import 'package:presupuesto_familiar/utilidades/dialogo_texto.dart';
 import 'package:presupuesto_familiar/utilidades/moneda.dart';
@@ -40,6 +48,17 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   final DBHelper db = DBHelper();
   final PageController _pageController = PageController(initialPage: 1);
 
+  // Lo que señala el tutorial de primer inicio
+  final GlobalKey _claveFiltro = GlobalKey();
+  final GlobalKey _claveSelector = GlobalKey();
+  final GlobalKey _claveAjustes = GlobalKey();
+  final GlobalKey _claveBotones = GlobalKey();
+  final GlobalKey _claveCategorias = GlobalKey();
+  final GlobalKey _claveBarraGastos = GlobalKey();
+  final GlobalKey _claveCabeceraInversion = GlobalKey();
+  final Map<String, GlobalKey> _clavesSaldo = {AppStrings.cuentaMensual: GlobalKey(), AppStrings.ahorro: GlobalKey()};
+  bool _tutorialEnCurso = false;
+
   int _paginaActual = 1;
   final Map<String, double> _preciosEnVivo = {};
   bool _actualizandoBolsa = false;
@@ -54,6 +73,9 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   VistaPresupuesto _vista = VistaPresupuesto.total; // Selector Efectivo / Tarjeta / Total del Presupuesto Mensual
   double _limiteEfectivo = 0.0; // Límite de efectivo del periodo actual (se resta de la tarjeta)
   List<CuentaAhorro> _cuentasAhorro = []; // Cuentas bancarias de ahorro (por defecto ninguna)
+  String? _cuentaDelMes; // Cuenta donde vive también el dinero del mes (la única, o la marcada para gastos y ahorro)
+  bool _faltaUsoCuentas = false; // Varias cuentas y aún no se ha dicho para qué es cada una
+  List<Transaccion> _movimientosMensual = []; // Para restar del saldo del banco lo que aún es del mes
   String? _cuentaAhorroSeleccionada; // id de la cuenta visible en Ahorro, o _todasLasCuentas
   static const String _todasLasCuentas = '__todas__';
   String? _tipoInversionSeleccionado; // null = todas las inversiones
@@ -62,11 +84,71 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   static const String _accionAnadirCuenta = '__anadir__';
   static const String _accionGestionarCuentas = '__gestionar__';
   Map<String, String> _mapaNombresAIconos = {};
+  // Servidor propio: el móvil guarda el periodo en curso y el anterior; los meses viejos se piden al abrirlos
+  final ServicioSincronizacion _sincronizacion = ServicioSincronizacion.instancia;
+  bool _conServidor = false;
+  String? _mesMasAntiguoCargado;
+  bool _cargandoMes = false;
 
   @override
   void initState() {
     super.initState();
-    _cargarPreferenciasEInyectarNomina();
+    _sincronizacion.datosCambiados.addListener(_alLlegarDatos);
+    _cargarPreferenciasEInyectarNomina().then((_) => _mostrarTutorialSiToca());
+  }
+
+  // Primer inicio (o «Ver tutorial» en Configuración): recorrido por las tres pantallas
+  Future<void> _mostrarTutorialSiToca() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (_tutorialEnCurso || (prefs.getBool(DBKeys.tutorialPrincipalVisto) ?? false) || !mounted) return;
+    _tutorialEnCurso = true;
+    // Si hay otra pantalla encima (p. ej. entrar en el servidor tras el primer inicio), se espera a volver
+    while (mounted && !(ModalRoute.of(context)?.isCurrent ?? true)) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+    }
+    if (!mounted) return;
+    // Se marca antes de empezar: si la app se cierra a medias, no vuelve a salir solo
+    await prefs.setBool(DBKeys.tutorialPrincipalVisto, true);
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    Future<void> irA(int pagina) async {
+      if (!_pageController.hasClients || _pageController.page?.round() == pagina) return;
+      await _pageController.animateToPage(pagina, duration: const Duration(milliseconds: 400), curve: Curves.easeInOut);
+    }
+
+    await mostrarTutorial(context, [
+      PasoTutorial(
+        objetivos: [_clavesSaldo[AppStrings.cuentaMensual]!, _claveBarraGastos],
+        titulo: l10n.tutorialPresupuestoTitulo,
+        texto: l10n.tutorialPresupuestoTexto,
+        antes: () => irA(1),
+      ),
+      PasoTutorial(objetivos: [_claveSelector], titulo: l10n.tutorialVistaTitulo, texto: l10n.tutorialVistaTexto),
+      PasoTutorial(objetivos: [_claveCategorias], titulo: l10n.tutorialCategoriasTitulo, texto: l10n.tutorialCategoriasTexto),
+      PasoTutorial(objetivos: [_claveBotones], titulo: l10n.tutorialBotonesTitulo, texto: l10n.tutorialBotonesTexto),
+      PasoTutorial(objetivos: [_claveFiltro], titulo: l10n.tutorialFiltroTitulo, texto: l10n.tutorialFiltroTexto),
+      PasoTutorial(
+        objetivos: [_clavesSaldo[AppStrings.ahorro]!],
+        titulo: l10n.tutorialAhorroTitulo,
+        texto: l10n.tutorialAhorroTexto,
+        antes: () => irA(2),
+      ),
+      PasoTutorial(objetivos: [_claveSelector], titulo: l10n.tutorialCuentasTitulo, texto: l10n.tutorialCuentasTexto),
+      PasoTutorial(
+        objetivos: [_claveCabeceraInversion],
+        titulo: l10n.tutorialInversionTitulo,
+        texto: l10n.tutorialInversionTexto,
+        antes: () => irA(0),
+      ),
+      PasoTutorial(objetivos: [_claveAjustes], titulo: l10n.tutorialAjustesTitulo, texto: l10n.tutorialAjustesTexto),
+    ]);
+    _tutorialEnCurso = false;
+    await irA(1);
+  }
+
+  // Llegaron cambios de otro móvil (movimientos o ajustes): se recarga todo
+  void _alLlegarDatos() {
+    if (mounted) _cargarPreferenciasEInyectarNomina();
   }
 
   Future<void> _cargarPreferenciasEInyectarNomina() async {
@@ -78,6 +160,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     _diaCobro = diaCobro;
     _tasaAhorro = prefs.getDouble(DBKeys.tasaAhorro) ?? 0.0;
     _limiteEfectivo = _limitesEfectivo(prefs)[_clavePeriodo()] ?? 0.0;
+    _conServidor = await _sincronizacion.conectado;
     await _cargarCuentasAhorro();
 
     final ahora = DateTime.now();
@@ -95,6 +178,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       if (ultimoMesInyectado.isNotEmpty) {
         await _traspasarRemanente(ultimoMesInyectado, ahora);
       }
+      // Con uuid fijo por mes: si dos móviles de la misma bóveda inyectan la nómina a la vez, se fusiona en una
 
       double montoParaAhorro = _nominaMensual - _metaGastoMensual;
       double montoParaPresupuesto = _metaGastoMensual;
@@ -114,6 +198,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
             esIngreso: true,
             tarroDestino: AppStrings.cuentaMensual,
           ),
+          uuid: uuidEstable('nomina/${AppStrings.cuentaMensual}/$mesActualStr'),
         );
       }
 
@@ -128,13 +213,14 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
             tarroDestino: AppStrings.ahorro,
             cuentaAhorro: _cuentaPrincipal?.id,
           ),
+          uuid: uuidEstable('nomina/${AppStrings.ahorro}/$mesActualStr'),
         );
       }
 
       final String gastosFijosJson = prefs.getString(DBKeys.gastosFijos) ?? '[]';
       final List<dynamic> listaGastosFijos = jsonDecode(gastosFijosJson);
 
-      for (var gasto in listaGastosFijos) {
+      for (final (indice, gasto) in listaGastosFijos.indexed) {
         final double montoGasto = gasto['monto'] ?? 0.0;
         if (montoGasto > 0) {
           await db.insertarTransaccion(
@@ -146,6 +232,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
               esIngreso: false,
               tarroDestino: AppStrings.cuentaMensual,
             ),
+            uuid: uuidEstable('gasto-fijo/$mesActualStr/$indice'),
           );
         }
       }
@@ -168,8 +255,12 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   Future<void> _traspasarRemanente(String mesCerrado, DateTime fecha) async {
     final transacciones = await db.obtenerTransaccionesPorCuenta(AppStrings.cuentaMensual);
     int saldoCentimos = 0;
-    for (var t in transacciones) {
-      saldoCentimos += t.esIngreso ? t.montoEnCentimos : -t.montoEnCentimos;
+    if (_conServidor) {
+      saldoCentimos = DivisionPresupuesto.saldoDesdeUltimoCierre(transacciones);
+    } else {
+      for (var t in transacciones) {
+        saldoCentimos += t.esIngreso ? t.montoEnCentimos : -t.montoEnCentimos;
+      }
     }
     if (saldoCentimos == 0) return;
 
@@ -185,6 +276,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         esIngreso: !sobra,
         tarroDestino: AppStrings.cuentaMensual,
       ),
+      uuid: uuidEstable('cierre/${AppStrings.cuentaMensual}/$mesCerrado'),
     );
     await db.insertarTransaccion(
       Transaccion(
@@ -196,6 +288,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         tarroDestino: AppStrings.ahorro,
         cuentaAhorro: _cuentaPrincipal?.id,
       ),
+      uuid: uuidEstable('cierre/${AppStrings.ahorro}/$mesCerrado'),
     );
   }
 
@@ -280,6 +373,8 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
 
   Future<void> _cargarCuentasAhorro({String? seleccionar}) async {
     _cuentasAhorro = await ServicioCuentasAhorro.cargar();
+    _cuentaDelMes = AhorroReal.cuentaDelMes(await ServicioCuentasAhorro.cargarTodas());
+    _faltaUsoCuentas = await ServicioCuentasAhorro.faltaElegirUso();
     if (seleccionar != null) _cuentaAhorroSeleccionada = seleccionar;
     // Si la seleccionada ya no existe, se vuelve a la principal
     if (!_verTodasLasCuentas && _cuentaSeleccionada == null) _cuentaAhorroSeleccionada = _cuentaPrincipal?.id;
@@ -456,8 +551,25 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   double get _tasaActual => _cuentaSeleccionada?.tasa ?? _tasaAhorro;
 
   Future<List<Transaccion>> _obtenerDatosPorCuenta(String nombreCuenta) async {
+    if (nombreCuenta == AppStrings.ahorro) {
+      _movimientosMensual = await db.obtenerTransaccionesPorCuenta(AppStrings.cuentaMensual);
+    }
     return await db.obtenerTransaccionesPorCuenta(nombreCuenta);
   }
+
+  // Ahorro de unas cuentas con el saldo del banco cuando se conoce (ver AhorroReal)
+  AhorroReal _ahorroDe(List<CuentaAhorro> cuentas, List<Transaccion> movimientosAhorro) => AhorroReal.calcular(
+    cuentas: cuentas,
+    cuentaDelMes: _cuentaDelMes,
+    mensual: _movimientosMensual,
+    saldoApuntes: (id) {
+      var centimos = 0;
+      for (final t in movimientosAhorro.where((t) => _cuentaDe(t) == id)) {
+        centimos += t.esIngreso ? t.montoEnCentimos : -t.montoEnCentimos;
+      }
+      return centimos / AppNumbers.centimosEnEuro;
+    },
+  );
 
   Future<List<ActivoFinanciero>> _obtenerDatosInversion() async {
     return await db.obtenerActivos();
@@ -501,6 +613,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
 
   @override
   void dispose() {
+    _sincronizacion.datosCambiados.removeListener(_alLlegarDatos);
     _pageController.dispose();
     super.dispose();
   }
@@ -514,6 +627,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         toolbarHeight: AppNumbers.alturaBarraSuperior,
         // Filtro en las tres pestañas (en Inversión filtra por activo e importe)
         leading: IconButton(
+          key: _claveFiltro,
           tooltip: l10n.filtrar,
           onPressed: _abrirFiltros,
           icon: Badge(
@@ -524,18 +638,23 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         ),
         centerTitle: true,
         // Centrado arriba, todos con el mismo tamaño: tipo de inversión, Tarjeta / Total / Efectivo y cuentas de ahorro
-        title: _marcoSelector(switch (_paginaActual) {
-          0 => _construirSelectorTipoInversion(l10n),
-          1 => SelectorVistaPresupuesto(vista: _vista, onCambio: _cambiarVista),
-          _ => _construirSelectorCuentaAhorro(l10n, Theme.of(context).colorScheme.onSurfaceVariant),
-        }),
+        title: KeyedSubtree(
+          key: _claveSelector,
+          child: _marcoSelector(switch (_paginaActual) {
+            0 => _construirSelectorTipoInversion(l10n),
+            1 => SelectorVistaPresupuesto(vista: _vista, onCambio: _cambiarVista),
+            _ => _construirSelectorCuentaAhorro(l10n, Theme.of(context).colorScheme.onSurfaceVariant),
+          }),
+        ),
         actions: [
           IconButton(
+            key: _claveAjustes,
             icon: const Icon(Icons.settings),
             tooltip: AppLocalizations.of(context).configuracion,
             onPressed: () {
               Navigator.push(context, MaterialPageRoute(builder: (context) => const PantallaConfiguracion())).then((_) {
-                _cargarPreferenciasEInyectarNomina();
+                // Desde Configuración se puede pedir ver otra vez el tutorial
+                _cargarPreferenciasEInyectarNomina().then((_) => _mostrarTutorialSiToca());
                 setState(() => _bolsaSincronizada = false);
                 if (_paginaActual == 0) _sincronizarBolsaAutomaticamente();
               });
@@ -575,6 +694,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
           child: SafeArea(
             minimum: const EdgeInsets.fromLTRB(AppNumbers.paddingStandard, AppNumbers.paddingCorto, AppNumbers.paddingStandard, AppNumbers.paddingStandard),
             child: Row(
+              key: _claveBotones,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 FloatingActionButton(
@@ -918,6 +1038,27 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     );
   }
 
+  // Con varias cuentas se pregunta para qué es cada una (gastos, ahorro o ambas) antes de fiarse del cálculo
+  Widget _construirAvisoUsoCuentas(AppLocalizations l10n, Color colorTema) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppNumbers.paddingStandard, 0, AppNumbers.paddingStandard, AppNumbers.paddingCorto),
+      child: Card(
+        elevation: 0,
+        color: colorTema.withValues(alpha: AppNumbers.opacityMedia),
+        child: ListTile(
+          leading: Icon(Icons.help_outline, color: colorTema),
+          title: Text(l10n.usoCuentasAviso),
+          trailing: TextButton(
+            onPressed: () async {
+              if (await mostrarDialogoUsoCuentas(context)) await _cargarCuentasAhorro();
+            },
+            child: Text(l10n.elegirUso),
+          ),
+        ),
+      ),
+    );
+  }
+
   // Menú de remuneración del ahorro: interés anual y estimación de lo que genera
   Widget _construirTarjetaRemuneracion(double saldo, Color colorTema, List<Transaccion> movimientosAhorro) {
     final l10n = AppLocalizations.of(context);
@@ -928,10 +1069,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       // Suma lo que genera cada cuenta con su propio interés
       interesAnual = 0;
       for (final cuenta in _cuentasAhorro) {
-        double saldoCuenta = 0;
-        for (final t in movimientosAhorro.where((t) => _cuentaDe(t) == cuenta.id)) {
-          saldoCuenta += (t.esIngreso ? 1 : -1) * t.montoEnCentimos / AppNumbers.centimosEnEuro;
-        }
+        final saldoCuenta = _ahorroDe([cuenta], movimientosAhorro).total;
         if (saldoCuenta > 0) interesAnual += saldoCuenta * cuenta.tasa / 100;
       }
     } else {
@@ -982,10 +1120,15 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
           metaMensual: _metaGastoMensual,
           limiteEfectivo: esMensual ? _limiteEfectivo : 0,
           inicioPeriodo: _inicioPeriodoActual(),
+          soloDesdeUltimoCierre: esMensual && _conServidor,
         );
-        final saldo = division.saldo;
+        // En Ahorro manda el saldo del banco, si se conoce, menos lo que aún es del mes
+        final cuentasVisibles = _verTodasLasCuentas ? _cuentasAhorro : [?_cuentaSeleccionada];
+        final ahorroReal = esMensual || cuentasVisibles.isEmpty ? null : _ahorroDe(cuentasVisibles, todos);
+        final saldo = ahorroReal?.total ?? division.saldo;
         // El saldo y la barra no dependen del filtro; el filtro solo afecta a la lista
         final visibles = division.movimientos.where(_filtro.cumple).toList();
+        final filas = filasPorMes(visibles);
 
         return FutureBuilder<List<String>>(
           future: db.obtenerTopCategorias(),
@@ -1014,8 +1157,17 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
                       const SizedBox(height: AppNumbers.paddingCorto),
                       Text(
                         _moneda.formatear(saldo),
+                        key: _clavesSaldo[idBaseDatos],
                         style: const TextStyle(fontSize: AppNumbers.fontSizeSaldo, fontWeight: FontWeight.bold),
                       ),
+                      if (ahorroReal?.enBanco case final enBanco?)
+                        Text(
+                          ahorroReal!.delMes > 0
+                              ? l10n.ahorroBancoMenosMes(_moneda.formatear(enBanco), _moneda.formatear(ahorroReal.delMes))
+                              : l10n.ahorroSegunBanco(_moneda.formatear(enBanco)),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: AppNumbers.fontSizePequeno, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                        ),
                       const SizedBox(height: AppNumbers.paddingStandard),
                       if (esMensual && vista == VistaPresupuesto.efectivo) ...[
                         ActionChip(
@@ -1025,13 +1177,19 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
                         ),
                         const SizedBox(height: AppNumbers.paddingCorto),
                       ],
-                      if (esMensual) _construirBarraGastos(division.gastosPorCategoria, division.totalGastado, division.meta),
+                      if (esMensual)
+                        KeyedSubtree(
+                          key: _claveBarraGastos,
+                          child: _construirBarraGastos(division.gastosPorCategoria, division.totalGastado, division.meta),
+                        ),
 
                       const SizedBox(height: AppNumbers.paddingStandard),
+                      if (idBaseDatos == AppStrings.ahorro && _faltaUsoCuentas) _construirAvisoUsoCuentas(l10n, colorTema),
                       if (idBaseDatos == AppStrings.ahorro)
                         _construirTarjetaRemuneracion(saldo, colorTema, todos)
                       else
                         SizedBox(
+                          key: _claveCategorias,
                           height: AppNumbers.altoBotonCategoria,
                           child: ListView.builder(
                             scrollDirection: Axis.horizontal,
@@ -1072,9 +1230,13 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
                           ),
                         )
                       : ListView.builder(
-                          itemCount: visibles.length,
+                          // Con servidor propio, al final de la lista se pueden pedir los meses anteriores
+                          itemCount: filas.length + (esMensual && _conServidor ? 1 : 0),
                           itemBuilder: (context, index) {
-                            final t = visibles[index];
+                            if (index == filas.length) return _construirBotonMesesAnteriores(l10n);
+                            final fila = filas[index];
+                            if (fila is SeparadorMes) return _construirSeparadorMes(l10n, fila.mes);
+                            final t = (fila as FilaMovimiento).transaccion;
                             final importe = _moneda.formatear(t.montoEnCentimos / AppNumbers.centimosEnEuro);
                             return Slidable(
                               key: ValueKey(t.id),
@@ -1111,7 +1273,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
                               child: ListTile(
                                 leading: Icon(_obtenerIconoPara(t.categoria), color: Theme.of(context).colorScheme.onSurfaceVariant),
                                 title: Text(l10n.concepto(t.concepto)),
-                                subtitle: Text(_subtituloTransaccion(l10n, t)),
+                                subtitle: Text('${l10n.fechaDiaMes(t.fecha)} · ${_subtituloTransaccion(l10n, t)}'),
                                 trailing: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -1139,6 +1301,61 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         );
       },
     );
+  }
+
+  // Cabecera de cada mes en la lista de movimientos
+  Widget _construirSeparadorMes(AppLocalizations l10n, DateTime mes) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppNumbers.paddingStandard,
+        AppNumbers.paddingStandard,
+        AppNumbers.paddingStandard,
+        AppNumbers.paddingCorto,
+      ),
+      child: Text(
+        l10n.mesAnio(mes),
+        style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurfaceVariant),
+      ),
+    );
+  }
+
+  Widget _construirBotonMesesAnteriores(AppLocalizations l10n) {
+    return Padding(
+      padding: const EdgeInsets.all(AppNumbers.paddingStandard),
+      child: Center(
+        child: TextButton.icon(
+          onPressed: _cargandoMes ? null : _cargarMesAnterior,
+          icon: _cargandoMes
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.history),
+          label: Text(l10n.verMesesAnteriores),
+        ),
+      ),
+    );
+  }
+
+  // Pide al servidor el mes anterior al más antiguo que hay en el móvil
+  Future<void> _cargarMesAnterior() async {
+    final l10n = AppLocalizations.of(context);
+    final mensajero = ScaffoldMessenger.of(context);
+    setState(() => _cargandoMes = true);
+    try {
+      final limite = _mesMasAntiguoCargado ?? periodoDeFecha(inicioCache(DateTime.now(), _diaCobro));
+      final anteriores = (await _sincronizacion.periodosEnServidor()).where((p) => p.compareTo(limite) < 0);
+      if (anteriores.isEmpty) {
+        mensajero.showSnackBar(SnackBar(content: Text(l10n.noHayMasMeses)));
+        return;
+      }
+      final mes = anteriores.first; // vienen del más reciente al más antiguo
+      await _sincronizacion.cargarPeriodo(mes);
+      _mesMasAntiguoCargado = mes;
+      final partes = mes.split('-');
+      mensajero.showSnackBar(SnackBar(content: Text(l10n.mesCargado('${l10n.nombreMes(int.parse(partes[1]))} ${partes[0]}'))));
+    } catch (e) {
+      mensajero.showSnackBar(SnackBar(content: Text(mensajeErrorSincronizacion(l10n, e))));
+    } finally {
+      if (mounted) setState(() => _cargandoMes = false);
+    }
   }
 
   Widget _construirVistaInversion() {
@@ -1176,6 +1393,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
         return Column(
           children: [
             Container(
+              key: _claveCabeceraInversion,
               width: double.infinity,
               padding: const EdgeInsets.only(bottom: AppNumbers.paddingStandard),
               child: Column(

@@ -1,13 +1,14 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' show Hmac, sha256;
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 import 'package:sqlite3/sqlite3.dart' show SqliteException;
 
 import 'almacen.dart';
 import 'configuracion.dart';
+import 'ip_cliente.dart';
 import 'limitador.dart';
 import 'panel/panel.dart';
 import 'seguridad.dart';
@@ -24,6 +25,7 @@ const _contextoDispositivo = 'onbudget.dispositivo';
 const _longitudSalAcceso = 16;
 const _minBytesHuella = 32;
 const _maxBytesClave = 4096;
+const _secretoKdfFalso = 'kdf_falso';
 
 Response _respuesta(Object cuerpo, {int estado = 200}) => Response(estado, body: jsonEncode(cuerpo), headers: _json);
 
@@ -34,6 +36,10 @@ class ApiServidor {
   final Almacen almacen;
   final Configuracion config;
   final LimitadorIntentos _limitador;
+  // Segundo límite por nombre de usuario: frena a quien prueba contraseñas de una cuenta desde muchas IPs.
+  // Más holgado que el de IP para que un extraño no bloquee fácilmente al dueño de la cuenta.
+  final LimitadorIntentos _limitadorUsuarios;
+  final List<RedIp> _proxies;
   // Cabecera con la IP real del cliente cuando hay un proxy delante (Nginx, Caddy, Tailscale)
   final String cabeceraIp;
   // Panel web /admin. Sin ADMIN_TOKEN solo informa de que está desactivado.
@@ -45,6 +51,12 @@ class ApiServidor {
         ventana: config.ventanaIntentosSesion,
         ahora: ahora,
       ),
+      _limitadorUsuarios = LimitadorIntentos(
+        maximo: config.intentosSesionPermitidos * 3,
+        ventana: config.ventanaIntentosSesion,
+        ahora: ahora,
+      ),
+      _proxies = leerRedes(config.proxiesConfianza),
       panel = PanelAdmin(almacen, config, cabeceraIp: cabeceraIp, ahora: ahora);
 
   Handler get handler {
@@ -70,7 +82,9 @@ class ApiServidor {
       ..post('/v2/bovedas/<boveda>/cambios', _subirCambios)
       ..get('/v2/bovedas/<boveda>/cambios', _bajarCambios)
       ..get('/v2/bovedas/<boveda>/instantanea', _bajarInstantanea)
-      ..put('/v2/bovedas/<boveda>/instantanea', _subirInstantanea);
+      ..put('/v2/bovedas/<boveda>/instantanea', _subirInstantanea)
+      ..put('/v2/bovedas/<boveda>/clave', _rotarClave)
+      ..get('/v2/bovedas/<boveda>/periodos', _listarPeriodos);
 
     final conSesion = const Pipeline().addMiddleware(_exigirSesion()).addHandler(privado.call);
     final api = Cascade(statusCodes: [404, 405]).add(publico.call).add(conSesion).handler;
@@ -117,7 +131,10 @@ class ApiServidor {
           if (!request.url.path.startsWith('v2/')) return Response.notFound(null);
           throw const ErrorApi(401, 'sin_sesion');
         }
-        final dispositivo = almacen.dispositivoPorToken(cabecera.substring(7).trim());
+        final dispositivo = almacen.dispositivoPorToken(
+          cabecera.substring(7).trim(),
+          caducidad: config.caducidadSesion,
+        );
         if (dispositivo == null) throw const ErrorApi(401, 'sesion_invalida');
         return inner(request.change(context: {_contextoDispositivo: dispositivo}));
       };
@@ -134,12 +151,7 @@ class ApiServidor {
     return m;
   }
 
-  String _ip(Request r) {
-    final cabecera = r.headers[cabeceraIp];
-    if (cabecera != null && cabecera.isNotEmpty) return cabecera.split(',').first.trim();
-    final info = r.context['shelf.io.connection_info'];
-    return info is HttpConnectionInfo ? info.remoteAddress.address : 'desconocida';
-  }
+  String _ip(Request r) => ipCliente(r, cabecera: cabeceraIp, proxies: _proxies);
 
   // Lee el cuerpo JSON sin pasar del tamaño máximo (no se confía en content-length)
   Future<Map<String, Object?>> _leerJson(Request r) async {
@@ -240,8 +252,12 @@ class ApiServidor {
   Response _kdf(Request r, String nombre) {
     final u = almacen.usuarioPorNombre(Uri.decodeComponent(nombre));
     if (u != null) return _respuesta({'kdf': u.kdf});
-    final hex = hashDe('kdf-falso:${Almacen.normalizarNombre(nombre)}:${config.rutaBaseDatos}');
-    final sal = [for (var i = 0; i < 32; i += 2) int.parse(hex.substring(i, i + 2), radix: 16)];
+    // HMAC con un secreto aleatorio del propio servidor: desde fuera no se puede calcular la sal falsa
+    // y compararla con la de verdad para saber si un nombre tiene cuenta.
+    final sal = Hmac(
+      sha256,
+      almacen.secreto(_secretoKdfFalso),
+    ).convert(utf8.encode(Almacen.normalizarNombre(Uri.decodeComponent(nombre)))).bytes.sublist(0, 16);
     return _respuesta({
       'kdf': {
         'algoritmo': 'argon2id',
@@ -260,14 +276,19 @@ class ApiServidor {
     final disp = _datosDispositivo(cuerpo);
 
     final ip = _ip(r);
-    if (_limitador.bloqueado(ip)) throw const ErrorApi(429, 'demasiados_intentos');
+    final cuenta = Almacen.normalizarNombre(nombre);
+    if (_limitador.bloqueado(ip) || _limitadorUsuarios.bloqueado(cuenta)) {
+      throw const ErrorApi(429, 'demasiados_intentos');
+    }
     final u = almacen.usuarioPorNombre(nombre);
     // Mismo error si el usuario no existe, está desactivado o la contraseña es incorrecta: no se revela cuál falla
     if (u == null || u.desactivado || !_huellaCorrecta(u, huella)) {
       _limitador.registrarFallo(ip);
+      _limitadorUsuarios.registrarFallo(cuenta);
       throw const ErrorApi(401, 'credenciales_incorrectas');
     }
     _limitador.limpiar(ip);
+    _limitadorUsuarios.limpiar(cuenta);
     return _respuesta(_datosSesion(u, almacen.abrirSesion(u.id, disp.id, disp.nombre)));
   }
 
@@ -329,6 +350,7 @@ class ApiServidor {
             'nombreCifrado': base64.encode(x.boveda.nombreCifrado),
             'rol': x.miembro.rol.name,
             'claveBovedaCifrada': base64.encode(x.miembro.claveBovedaCifrada),
+            'generacionClave': x.boveda.generacionClave,
             'creada': x.boveda.creada.toIso8601String(),
           },
         )
@@ -342,7 +364,7 @@ class ApiServidor {
       _binario(cuerpo, 'nombreCifrado'),
       _binario(cuerpo, 'claveBovedaCifrada'),
     );
-    return _respuesta({'id': b.id, 'rol': Rol.propietario.name}, estado: 201);
+    return _respuesta({'id': b.id, 'rol': Rol.propietario.name, 'generacionClave': b.generacionClave}, estado: 201);
   }
 
   // Pide de nuevo la contraseña del propietario
@@ -388,18 +410,41 @@ class ApiServidor {
 
   // --- Cambios e instantáneas ---
 
+  // Si la app dice con qué generación de clave cifró y ya no es la actual, se rechaza:
+  // tiene que bajar la clave nueva y volver a cifrar antes de subir.
+  void _comprobarGeneracion(String boveda, Map<String, Object?> cuerpo) {
+    final g = cuerpo['generacionClave'];
+    if (g == null) return;
+    if (g is! int) throw const ErrorApi(400, 'falta_generacionClave');
+    if (g != almacen.boveda(boveda)!.generacionClave) throw const ErrorApi(409, 'clave_rotada');
+  }
+
   Future<Response> _subirCambios(Request r, String boveda) async {
     _exigirMiembro(r, boveda, escribir: true);
     final d = _dispositivo(r);
-    final lista = (await _leerJson(r))['cambios'];
+    final cuerpo = await _leerJson(r);
+    _comprobarGeneracion(boveda, cuerpo);
+    final lista = cuerpo['cambios'];
     if (lista is! List || lista.isEmpty) throw const ErrorApi(400, 'falta_cambios');
     if (lista.length > config.maxCambiosPorEnvio) throw const ErrorApi(413, 'demasiados_cambios');
-    final paquetes = <Uint8List>[];
+    // Cada cambio es el paquete en base64 (va a «fijos») o {"periodo": "AAAA-MM", "datos": "..."}
+    final paquetes = <({String periodo, Uint8List datos})>[];
     for (final c in lista) {
-      if (c is! String) throw const ErrorApi(400, 'falta_cambios');
-      final datos = base64.decode(c);
+      final String texto;
+      var periodo = periodoFijo;
+      if (c is String) {
+        texto = c;
+      } else if (c is Map && c['datos'] is String) {
+        texto = c['datos'] as String;
+        final p = c['periodo'] ?? periodoFijo;
+        if (p is! String || !periodoValido(p)) throw const ErrorApi(400, 'periodo_invalido');
+        periodo = p;
+      } else {
+        throw const ErrorApi(400, 'falta_cambios');
+      }
+      final datos = base64.decode(texto);
       if (datos.isEmpty || datos.length > config.maxBytesCambio) throw const ErrorApi(413, 'cambio_demasiado_grande');
-      paquetes.add(datos);
+      paquetes.add((periodo: periodo, datos: datos));
     }
     final secuencias = almacen.guardarCambios(boveda, d.usuario, d.id, paquetes);
     return _respuesta({'secuencias': secuencias, 'ultima': secuencias.last});
@@ -411,13 +456,17 @@ class ApiServidor {
     if (desde < 0) throw const ErrorApi(400, 'desde_invalido');
     final pedido = int.tryParse(r.url.queryParameters['limite'] ?? '') ?? config.maxCambiosPorDescarga;
     final limite = pedido.clamp(1, config.maxCambiosPorDescarga);
+    final periodos = _periodosPedidos(r);
 
-    // Si lo que falta ya se compactó en una instantánea, la app debe descargarla primero
-    final inst = almacen.instantanea(boveda);
-    if (inst != null && desde < inst.hasta) {
-      throw const ErrorApi(409, 'instantanea_necesaria');
+    // Si lo que falta de alguno de esos meses ya se compactó en su instantánea, la app debe descargarla primero
+    final necesarias = [
+      for (final p in almacen.periodos(boveda))
+        if ((periodos == null || periodos.contains(p.periodo)) && (p.hastaInstantanea ?? 0) > desde) p.periodo,
+    ];
+    if (necesarias.isNotEmpty) {
+      return _respuesta({'error': 'instantanea_necesaria', 'periodos': necesarias}, estado: 409);
     }
-    final cambios = almacen.cambiosDesde(boveda, desde, limite + 1);
+    final cambios = almacen.cambiosDesde(boveda, desde, limite + 1, periodos: periodos);
     final hayMas = cambios.length > limite;
     final pagina = hayMas ? cambios.sublist(0, limite) : cambios;
     return _respuesta({
@@ -427,12 +476,45 @@ class ApiServidor {
     });
   }
 
+  // ?periodos=2026-11,2026-12,fijos (sin el parámetro: todos)
+  static List<String>? _periodosPedidos(Request r) {
+    final texto = r.url.queryParameters['periodos'];
+    if (texto == null) return null;
+    final lista = [
+      for (final p in texto.split(','))
+        if (p.trim().isNotEmpty) p.trim(),
+    ];
+    if (lista.isEmpty || lista.length > 120 || !lista.every(periodoValido)) {
+      throw const ErrorApi(400, 'periodo_invalido');
+    }
+    return lista;
+  }
+
+  static String _periodo(Request r) {
+    final p = r.url.queryParameters['periodo'] ?? periodoFijo;
+    if (!periodoValido(p)) throw const ErrorApi(400, 'periodo_invalido');
+    return p;
+  }
+
+  Response _listarPeriodos(Request r, String boveda) {
+    _exigirMiembro(r, boveda);
+    return _respuesta({
+      'ultima': almacen.ultimaSecuencia(boveda),
+      'periodos': [
+        for (final p in almacen.periodos(boveda))
+          {'periodo': p.periodo, 'cambios': p.cambios, 'instantanea': p.hastaInstantanea},
+      ],
+    });
+  }
+
   Response _bajarInstantanea(Request r, String boveda) {
     _exigirMiembro(r, boveda);
-    final inst = almacen.instantanea(boveda);
+    final inst = almacen.instantanea(boveda, periodo: _periodo(r));
     if (inst == null) throw const ErrorApi(404, 'sin_instantanea');
     return _respuesta({
+      'periodo': inst.periodo,
       'hasta': inst.hasta,
+      'generacionClave': almacen.boveda(boveda)!.generacionClave,
       'dispositivo': inst.dispositivo,
       'datos': base64.encode(inst.datos),
       'fecha': inst.fecha.toIso8601String(),
@@ -442,11 +524,13 @@ class ApiServidor {
   Future<Response> _subirInstantanea(Request r, String boveda) async {
     _exigirMiembro(r, boveda, escribir: true);
     final cuerpo = await _leerJson(r);
+    _comprobarGeneracion(boveda, cuerpo);
     final hasta = cuerpo['hasta'];
     if (hasta is! int || hasta < 0 || hasta > almacen.ultimaSecuencia(boveda)) {
       throw const ErrorApi(400, 'hasta_invalido');
     }
-    final actual = almacen.instantanea(boveda);
+    final periodo = _periodo(r);
+    final actual = almacen.instantanea(boveda, periodo: periodo);
     // Nunca se retrocede: una instantánea más antigua que la guardada perdería cambios
     if (actual != null && hasta < actual.hasta) throw const ErrorApi(409, 'instantanea_antigua');
     almacen.guardarInstantanea(
@@ -454,7 +538,47 @@ class ApiServidor {
       _dispositivo(r).id,
       hasta,
       _binario(cuerpo, 'datos', max: config.maxBytesCuerpo),
+      periodo: periodo,
     );
     return Response(204);
+  }
+
+  // Cambia la clave de la bóveda (solo propietarios). La app genera una clave nueva, la cifra para cada miembro
+  // que se queda y sube una instantánea completa cifrada con ella. Se usa al quitar a alguien.
+  Future<Response> _rotarClave(Request r, String boveda) async {
+    _exigirMiembro(r, boveda, propietario: true);
+    final cuerpo = await _leerJson(r);
+    final generacion = cuerpo['generacionActual'];
+    final hasta = cuerpo['hasta'];
+    final claves = cuerpo['claves'];
+    if (generacion is! int) throw const ErrorApi(400, 'falta_generacionActual');
+    if (hasta is! int || hasta < 0) throw const ErrorApi(400, 'hasta_invalido');
+    if (claves is! Map || claves.isEmpty) throw const ErrorApi(400, 'falta_claves');
+    final porUsuario = <String, Uint8List>{};
+    for (final e in claves.entries) {
+      final u = almacen.usuarioPorNombre('${e.key}');
+      if (u == null) throw const ErrorApi(400, 'claves_incompletas');
+      porUsuario[u.id] = _binario({'clave': e.value}, 'clave');
+    }
+    final error = almacen.rotarClave(
+      boveda,
+      generacionActual: generacion,
+      clavesPorUsuario: porUsuario,
+      dispositivo: _dispositivo(r).id,
+      hasta: hasta,
+      instantaneas: _instantaneasRotacion(cuerpo),
+    );
+    if (error != null) throw ErrorApi(error == 'cambios_nuevos' || error == 'clave_rotada' ? 409 : 400, error);
+    return _respuesta({'generacionClave': almacen.boveda(boveda)!.generacionClave});
+  }
+
+  // {"instantaneas": {"fijos": "...", "2026-12": "..."}}; "datos" suelto equivale a solo «fijos»
+  Map<String, Uint8List> _instantaneasRotacion(Map<String, Object?> cuerpo) {
+    final mapa = cuerpo['instantaneas'];
+    if (mapa == null) return {periodoFijo: _binario(cuerpo, 'datos', max: config.maxBytesCuerpo)};
+    if (mapa is! Map || mapa.isEmpty) throw const ErrorApi(400, 'falta_instantaneas');
+    return {
+      for (final e in mapa.entries) '${e.key}': _binario({'datos': e.value}, 'datos', max: config.maxBytesCuerpo),
+    };
   }
 }

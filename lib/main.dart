@@ -9,6 +9,8 @@ import 'package:presupuesto_familiar/pantallas/pantalla_onboarding.dart';
 import 'package:presupuesto_familiar/servicios/config_mercados.dart';
 import 'package:presupuesto_familiar/servicios/open_banking/config_open_banking.dart';
 import 'package:presupuesto_familiar/servicios/servicio_notificaciones.dart';
+import 'package:presupuesto_familiar/sincronizacion/servicio_sincronizacion.dart';
+import 'package:presupuesto_familiar/sincronizacion/sincronizacion_automatica.dart';
 import 'package:presupuesto_familiar/utilidades/moneda.dart';
 import 'package:presupuesto_familiar/utilidades/tema.dart';
 
@@ -65,6 +67,14 @@ void main() async {
 
   // Lectura de notificaciones (en desarrollo): solo si el usuario la activó y dio permiso
   ServicioNotificaciones.iniciarSiActivado();
+
+  // Servidor propio: la moneda es un ajuste compartido, así que se recarga si llega de otro móvil
+  final sincronizacion = ServicioSincronizacion.instancia;
+  sincronizacion.datosCambiados.addListener(() async {
+    final prefs = await SharedPreferences.getInstance();
+    monedaNotifier.value = Moneda.desdeCodigo(prefs.getString(DBKeys.moneda));
+  });
+  SincronizacionAutomatica(sincronizacion).iniciar();
 }
 
 // Idioma guardado; si no hay (o es un valor antiguo), el del dispositivo si está soportado

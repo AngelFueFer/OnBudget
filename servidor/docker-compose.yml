@@ -1,11 +1,11 @@
-# Arranque rápido del servidor de On Budget con Docker Compose.
+# Arranque rápido del servidor de Qolqa con Docker Compose.
 # Uso: docker compose up -d   (desde esta carpeta)
 # Después: docker compose exec onbudget onbudget-servidor invitacion crear
 # El HTTPS lo pone Nginx o Tailscale delante (ver README.md).
 
 services:
   onbudget:
-    # Imagen ya compilada que publica GitHub Actions (amd64).
+    # Imagen ya compilada que publica GitHub Actions (amd64 y arm64).
     # Para compilarla tú desde el código: comenta "image" y descomenta "build".
     image: ghcr.io/angelfuefer/onbudget-servidor:latest
     # build: .
@@ -14,6 +14,9 @@ services:
     environment:
       # Si Nginx/Tailscale está delante, pasa la IP real del cliente en esta cabecera
       CABECERA_IP: X-Real-IP
+      # Solo se cree esa cabecera si la petición llega desde estas redes (aquí: el host y las redes de Docker).
+      # Si el proxy está en otra máquina, añade su IP; si expones el puerto sin proxy, pon "ninguno".
+      # PROXIES_CONFIANZA: 127.0.0.0/8,::1/128,172.16.0.0/12
       # Panel web /admin (opcional). Genera el valor con: docker compose run --rm onbudget admin hash
       # y escribe cada $ como $$
       # ADMIN_TOKEN: $$pbkdf2-sha256$$600000$$...

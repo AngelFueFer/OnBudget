@@ -3,7 +3,7 @@ description: Calculadora de presupuesto familiar
 publish_to: 'none'
 
 # El número tras '+' lo sustituye el CI por el nº de ejecución para que cada APK actualice al anterior.
-version: 1.0.0+1
+version: 1.0.1+1
 
 environment:
   sdk: '^3.13.0'
@@ -24,6 +24,8 @@ dependencies:
   path_provider: ^2.1.6
   dart_jsonwebtoken: ^3.4.1
   url_launcher: ^6.3.3
+  flutter_secure_storage: ^11.2.0
+  cryptography: ^2.9.0
 
 dev_dependencies:
   flutter_lints: ^6.0.0

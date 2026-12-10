@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tu propio servidor · Qolqa</title>
+  <meta name="description" content="Sincroniza Qolqa entre varios móviles con un servidor que instalas tú. Cifrado de extremo a extremo, estilo Vaultwarden.">
+  <link rel="icon" href="favicon.png">
+  <link rel="stylesheet" href="estilos.css">
+  <script src="config.js"></script>
+  <script src="comun.js"></script>
+</head>
+<body>
+  <header class="barra">
+    <div class="barra-dentro">
+      <a class="marca" href="./"><img src="logo.png" alt="">Qolqa</a>
+      <nav class="menu" aria-label="Secciones">
+        <a href="./">Inicio</a>
+        <a href="privacidad.html">Privacidad</a>
+        <a href="borrar-datos.html">Borrar datos</a>
+        <a href="soporte.html">Soporte</a>
+        <a href="comunidad.html">Comunidad</a>
+        <a href="index.html#donar">Apoyar</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <h1>Tu propio servidor</h1>
+    <p>Qolqa funciona sin cuentas y guarda todo en tu móvil. Si en casa sois varios, o quieres ver el presupuesto en el móvil y en la tablet,
+      puedes montar <strong>tu propio servidor de sincronización</strong>, al estilo de Vaultwarden. Lo instalas tú, en tu máquina, y nadie más lo ve.</p>
+    <div class="info">
+      <p><strong>Estado:</strong> el servidor ya está listo. La pantalla de la app para conectarse llegará en una próxima versión; hasta entonces la app sigue funcionando solo en tu móvil.</p>
+    </div>
+
+    <h2>Qué ve el servidor</h2>
+    <div class="rejilla">
+      <div class="tarjeta"><span class="icono" aria-hidden="true">🔒</span><h3>Nada legible</h3><p>La app cifra todo en el móvil antes de enviarlo (Argon2id + XChaCha20-Poly1305). El servidor guarda bloques cifrados: ni importes, ni conceptos, ni el nombre del presupuesto. Solo sabe de qué mes es cada cambio.</p></div>
+      <div class="tarjeta"><span class="icono" aria-hidden="true">🔑</span><h3>Ni tu contraseña</h3><p>Al servidor solo llega una huella derivada de ella. Si la olvidas, nadie puede recuperar los datos: ni quien administra el servidor.</p></div>
+      <div class="tarjeta"><span class="icono" aria-hidden="true">👨‍👩‍👧</span><h3>Presupuestos compartidos</h3><p>Comparte una bóveda con tu familia con permisos de consulta, escritura o propietario. Si quitas a alguien, la clave cambia y deja de ver lo nuevo.</p></div>
+      <div class="tarjeta"><span class="icono" aria-hidden="true">🚪</span><h3>Sin registro abierto</h3><p>Solo entra quien tenga un código de invitación que generas tú. Tiene un panel web de administración opcional.</p></div>
+    </div>
+
+    <h2>Qué necesitas</h2>
+    <ul>
+      <li>Una máquina con Docker: un PC, un NAS, un VPS, Proxmox o una Raspberry Pi (la imagen es para amd64 y arm64).</li>
+      <li>HTTPS: un dominio propio con Nginx, o Tailscale sin abrir puertos.</li>
+    </ul>
+    <p>La imagen es <code>ghcr.io/angelfuefer/onbudget-servidor</code> y las instrucciones completas están en el
+      <a href="https://github.com/AngelFueFer/OnBudget/tree/main/servidor#readme">README del servidor</a>.</p>
+
+    <h2>Preguntas frecuentes</h2>
+    <details><summary>¿Tenéis vosotros un servidor con mis datos?</summary>
+      <p>No. El proyecto no opera ningún servidor. Cada persona monta el suyo y decide dónde viven sus datos.</p></details>
+    <details><summary>¿Y las fotos de los tiquets?</summary>
+      <p>Hoy se quedan en el móvil. Si en el futuro se suben al servidor para reconocer su texto, esas fotos no irán cifradas de extremo a extremo y la app lo avisará antes.</p></details>
+    <details><summary>¿Qué se guarda en el móvil?</summary>
+      <p>El mes en curso, los ahorros y las inversiones. Los meses anteriores se quedan en tu servidor y la app los pide cuando los abres, así que para verlos necesitas conexión con él.</p></details>
+    <details><summary>¿Puedo seguir usando la app sin servidor?</summary>
+      <p>Sí. «Solo en este dispositivo» es y seguirá siendo la opción por defecto.</p></details>
+  </main>
+  <footer>
+    <p>© 2026 <span data-dato="titular">Qolqa</span> · <a href="privacidad.html">Privacidad</a> · <a href="privacy.html">Privacy (EN)</a> · <a href="borrar-datos.html">Borrar datos</a> · <a href="soporte.html">Soporte</a> · <a href="servidor.html">Tu propio servidor</a></p>
+    <p class="tema">Tema: <button type="button" data-tema="auto">Automático</button> <button type="button" data-tema="claro">Claro</button> <button type="button" data-tema="oscuro">Oscuro</button></p>
+    <p>Código abierto con licencia <a href="https://github.com/AngelFueFer/OnBudget/blob/main/LICENSE">AGPL-3.0</a> · <a href="https://github.com/AngelFueFer/OnBudget">GitHub</a> · Sin cookies, sin anuncios y sin estadísticas de visitas.</p>
+  </footer>
+</body>
+</html>

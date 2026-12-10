@@ -34,6 +34,24 @@ class DivisionPresupuesto {
       t.categoria != AppStrings.categoriaRemanente &&
       t.categoria != AppStrings.categoriaDeficit;
 
+  static bool esCierreDeMes(Transaccion t) =>
+      t.categoria == AppStrings.categoriaRemanente || t.categoria == AppStrings.categoriaDeficit;
+
+  // Saldo (en céntimos) contando solo lo apuntado desde el último cierre de mes, sin el propio cierre.
+  // Cada cierre deja la cuenta a cero, así que con el historial completo da lo mismo que sumarlo todo;
+  // con servidor propio el móvil solo guarda el periodo en curso y el anterior, y así el saldo no depende
+  // de los meses que ya no están en el móvil. Sin ningún cierre, suma todo.
+  static int saldoDesdeUltimoCierre(List<Transaccion> transacciones) {
+    final cierres = transacciones.where(esCierreDeMes);
+    final corte = cierres.isEmpty ? null : cierres.map((t) => t.fecha).reduce((a, b) => a.isAfter(b) ? a : b);
+    var centimos = 0;
+    for (final t in transacciones) {
+      if (corte != null && (esCierreDeMes(t) || t.fecha.isBefore(corte))) continue;
+      centimos += t.esIngreso ? t.montoEnCentimos : -t.montoEnCentimos;
+    }
+    return centimos;
+  }
+
   static bool perteneceA(VistaPresupuesto vista, Transaccion t) {
     switch (vista) {
       case VistaPresupuesto.total:
@@ -51,6 +69,7 @@ class DivisionPresupuesto {
     required double metaMensual,
     required double limiteEfectivo,
     required DateTime inicioPeriodo,
+    bool soloDesdeUltimoCierre = false, // Servidor propio: el móvil no tiene los meses viejos
   }) {
     // El gasto del periodo no incluye el traspaso del remanente
     bool esGastoDelPeriodo(Transaccion t) =>
@@ -65,6 +84,7 @@ class DivisionPresupuesto {
       if (esEfectivo(t) && esGastoDelPeriodo(t)) gastoEfectivoPeriodo += euros(t);
       if (esIngresoExtra(t) && !t.fecha.isBefore(inicioPeriodo)) ingresosExtra += euros(t);
     }
+    if (soloDesdeUltimoCierre) saldoTotal = saldoDesdeUltimoCierre(transacciones) / AppNumbers.centimosEnEuro;
     final presupuesto = metaMensual + ingresosExtra;
     final efectivoRestante = limiteEfectivo - gastoEfectivoPeriodo;
 

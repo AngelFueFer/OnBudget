@@ -7,6 +7,7 @@ import 'package:presupuesto_familiar/constants/app_strings.dart';
 import 'package:presupuesto_familiar/constants/db_keys.dart';
 import 'package:presupuesto_familiar/l10n/app_localizations.dart';
 import 'package:presupuesto_familiar/pantallas/pantalla_principal.dart';
+import 'package:presupuesto_familiar/pantallas/pantalla_sincronizacion.dart';
 import 'package:presupuesto_familiar/pantallas/pantalla_tarjetas.dart';
 import 'package:presupuesto_familiar/main.dart';
 import 'package:presupuesto_familiar/utilidades/moneda.dart';
@@ -53,6 +54,12 @@ class _PantallaOnboardingState extends State<PantallaOnboarding> {
     super.dispose();
   }
 
+  // «Saltar tutorial» en el último paso: termina igual pero sin el recorrido por las pantallas
+  Future<void> _finalizarSinTutorial() async {
+    await (await SharedPreferences.getInstance()).setBool(DBKeys.tutorialPrincipalVisto, true);
+    await _finalizarConfiguracion();
+  }
+
   Future<void> _finalizarConfiguracion() async {
     final nomina = double.tryParse(_nominaController.text.replaceAll(',', '.')) ?? 0.0;
     final gasto = double.tryParse(_gastoController.text.replaceAll(',', '.')) ?? 0.0;
@@ -79,10 +86,12 @@ class _PantallaOnboardingState extends State<PantallaOnboarding> {
     await prefs.setBool(DBKeys.esPrimeraVez, false);
 
     if (mounted) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const PantallaPrincipal()),
-      );
+      final navegador = Navigator.of(context);
+      navegador.pushReplacement(MaterialPageRoute(builder: (context) => const PantallaPrincipal()));
+      // Con servidor propio, directamente a entrar o crear la cuenta (la dirección ya está guardada)
+      if (_modoAlmacenamiento == AppStrings.almacenamientoServidor) {
+        navegador.push(MaterialPageRoute(builder: (context) => const PantallaSincronizacion()));
+      }
     }
   }
 
@@ -222,6 +231,12 @@ class _PantallaOnboardingState extends State<PantallaOnboarding> {
               ),
             ),
 
+            // En el último paso se puede terminar sin el tutorial de las pantallas
+            if (_paginaActual == _numeroPasos - 1)
+              TextButton(
+                onPressed: _finalizarSinTutorial,
+                child: Text(l10n.saltarTutorial, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              ),
             Padding(
               padding: const EdgeInsets.all(AppNumbers.paddingLargo),
               child: Row(
@@ -327,7 +342,7 @@ class _PantallaOnboardingState extends State<PantallaOnboarding> {
               children: [
                 Icon(Icons.info_outline, size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 const SizedBox(width: AppNumbers.paddingCorto),
-                Expanded(child: Text(l10n.sincronizacionEnDesarrollo, style: TextStyle(fontSize: AppNumbers.fontSizeAyuda, color: Theme.of(context).colorScheme.onSurfaceVariant))),
+                Expanded(child: Text(l10n.sincronizacionAlTerminar, style: TextStyle(fontSize: AppNumbers.fontSizeAyuda, color: Theme.of(context).colorScheme.onSurfaceVariant))),
               ],
             ),
           ],

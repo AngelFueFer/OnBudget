@@ -12,6 +12,7 @@ import 'package:presupuesto_familiar/pantallas/pantalla_conexion_bancos.dart';
 import 'package:presupuesto_familiar/pantallas/pantalla_cuentas_ahorro.dart';
 import 'package:presupuesto_familiar/pantallas/pantalla_mercados.dart';
 import 'package:presupuesto_familiar/pantallas/pantalla_tarjetas.dart';
+import 'package:presupuesto_familiar/pantallas/pantalla_sincronizacion.dart';
 import 'package:presupuesto_familiar/pantallas/pantalla_temas.dart';
 import 'package:presupuesto_familiar/utilidades/moneda.dart';
 
@@ -117,6 +118,16 @@ class _PantallaConfiguracionState extends State<PantallaConfiguracion> {
             ),
           ),
           const Divider(),
+          // Servidor propio: entrar, estado y compartir el presupuesto
+          ListTile(
+            leading: Icon(Icons.dns, color: Theme.of(context).colorScheme.primary),
+            title: Text(l10n.sincronizacion),
+            subtitle: Text(l10n.sincronizacionDescripcion),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () {
+              Navigator.push(context, MaterialPageRoute(builder: (context) => const PantallaSincronizacion()));
+            },
+          ),
           ListTile(
             leading: Icon(Icons.cloud_sync, color: Theme.of(context).colorScheme.onSurfaceVariant),
             title: Text(l10n.conexionMercados),
@@ -212,6 +223,17 @@ class _PantallaConfiguracionState extends State<PantallaConfiguracion> {
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () {
               Navigator.push(context, MaterialPageRoute(builder: (context) => const PantallaTarjetas()));
+            },
+          ),
+          // Vuelve a la pantalla principal, que enseña el tutorial al ver que no está visto
+          ListTile(
+            leading: Icon(Icons.school, color: Theme.of(context).colorScheme.primary),
+            title: Text(l10n.verTutorial),
+            subtitle: Text(l10n.verTutorialDescripcion),
+            onTap: () async {
+              final navegador = Navigator.of(context);
+              await (await SharedPreferences.getInstance()).setBool(DBKeys.tutorialPrincipalVisto, false);
+              navegador.pop();
             },
           ),
         ],

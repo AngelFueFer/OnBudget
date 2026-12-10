@@ -121,7 +121,7 @@ Future<bool> sincronizarCuenta(BuildContext context, CuentaBancaria cuenta) asyn
       builder: (_) => PantallaImportarExtracto(
         cuenta: cuenta,
         extracto: extracto,
-        preseleccionar: !cuenta.esAhorro,
+        preseleccionar: cuenta.esGasto,
         margenDias: ServicioSincronizacionBancaria.diasMargenDuplicados,
       ),
     ));

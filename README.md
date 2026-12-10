@@ -1,12 +1,13 @@
 <p align="center">
-  <img src="assets/branding/logo.png" width="128" alt="Logo de On Budget">
+  <img src="assets/branding/logo.png" width="128" alt="Logo de Qolqa">
 </p>
 
-<h1 align="center">On Budget</h1>
+<h1 align="center">Qolqa</h1>
 
 <p align="center">
   <b>La economía de tu casa, clara y en tu bolsillo.</b><br>
-  App de presupuesto doméstico libre: sin cuentas, sin anuncios y con tus datos solo en tu móvil.
+  App de presupuesto doméstico libre: sin cuentas, sin anuncios y con tus datos solo en tu móvil.<br>
+  <i>Las qolqas eran los almacenes incas donde se guardaban las reservas para los años malos.</i>
 </p>
 
 <p align="center">
@@ -26,7 +27,7 @@
 
 ---
 
-## Por qué On Budget
+## Por qué Qolqa
 
 - **Gastos en 3 toques**, con categorías y accesos rápidos.
 - **Tus datos son tuyos:** sin registro, sin servidor del desarrollador, sin anuncios ni rastreo. Todo en el dispositivo.
@@ -131,7 +132,7 @@ Requiere Python con Pillow (`pip install pillow`).
 
 ## Nombre de la app
 
-La app se llama **On Budget** (igual en todos los idiomas). El nombre visible está en:
+La app se llama **Qolqa** (igual en todos los idiomas). El nombre visible está en:
 
 - Android: `android/app/src/main/res/values/strings.xml` (`app_name`)
 - iOS: `ios/Runner/Info.plist` (`CFBundleDisplayName`)
@@ -178,9 +179,9 @@ Guarda el `.jks` y las contraseñas fuera del repo: si se pierden, no se podrá 
 
 La web (`sitio_web/`) se publica sola en GitHub Pages al cambiarla en `main` (workflow `web.yml`).
 Los datos editables (correo, titular, enlaces de donación y de Google Play) están en `sitio_web/config.js`.
-La guía de publicación en Google Play está en `sitio_web/publicar.html`.
+La guía de publicación en Google Play está en `docs/publicar-google-play.html` (ábrela en local; no se publica en la web).
 
 ## Licencia
 
-[GNU Affero General Public License v3.0](LICENSE). Puedes usar, estudiar, modificar y compartir On Budget; si distribuyes una versión modificada
+[GNU Affero General Public License v3.0](LICENSE). Puedes usar, estudiar, modificar y compartir Qolqa; si distribuyes una versión modificada
 o la ofreces como servicio en red (por ejemplo, un servidor de sincronización modificado), debes publicar su código con la misma licencia.

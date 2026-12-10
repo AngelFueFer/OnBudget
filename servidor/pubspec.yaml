@@ -1,5 +1,5 @@
 name: onbudget_servidor
-description: Servidor autoalojado de sincronización de On Budget. Solo guarda datos cifrados.
+description: Servidor autoalojado de sincronización de Qolqa. Solo guarda datos cifrados.
 publish_to: 'none'
 version: 1.0.0
 

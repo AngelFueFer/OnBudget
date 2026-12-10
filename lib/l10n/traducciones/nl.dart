@@ -1,7 +1,7 @@
 // Nederlandse teksten.
 const Map<String, String> nl = {
   // General
-  'appTitle': 'On Budget',
+  'appTitle': 'Qolqa',
   'editar': 'Bewerken',
   'borrar': 'Verwijderen',
   'guardar': 'Opslaan',

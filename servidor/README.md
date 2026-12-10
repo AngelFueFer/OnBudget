@@ -1,6 +1,6 @@
-# On Budget · servidor de sincronización
+# Qolqa · servidor de sincronización
 
-Servidor autoalojado para sincronizar On Budget entre varios dispositivos, al estilo de Vaultwarden. Lo montas tú, en tu máquina, y la app solo se conecta a él si eliges «Conectar a mi servidor» al empezar.
+Servidor autoalojado para sincronizar Qolqa entre varios dispositivos, al estilo de Vaultwarden. Lo montas tú, en tu máquina, y la app solo se conecta a él si eliges «Conectar a mi servidor» al empezar.
 
 - **No ve tus datos.** La app cifra todo en el móvil antes de enviarlo (Argon2id + XChaCha20-Poly1305). El servidor guarda bloques cifrados, números de orden, fechas de recepción y el mes al que pertenece cada cambio.
 - **No recibe tu contraseña.** La app manda una huella derivada de ella, y el servidor solo guarda un hash de esa huella.

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -94,7 +95,16 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
   void initState() {
     super.initState();
     _sincronizacion.datosCambiados.addListener(_alLlegarDatos);
-    _cargarPreferenciasEInyectarNomina().then((_) => _mostrarTutorialSiToca());
+    _cargarYMostrarTutorial();
+  }
+
+  // El tutorial sale aunque falle algo al cargar (sin conexión, banco, servidor): no depende de ello
+  Future<void> _cargarYMostrarTutorial() async {
+    try {
+      await _cargarPreferenciasEInyectarNomina();
+    } finally {
+      if (mounted) unawaited(_mostrarTutorialSiToca());
+    }
   }
 
   // Primer inicio (o «Ver tutorial» en Configuración): recorrido por las tres pantallas
@@ -106,7 +116,10 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     while (mounted && !(ModalRoute.of(context)?.isCurrent ?? true)) {
       await Future<void>.delayed(const Duration(seconds: 1));
     }
-    if (!mounted) return;
+    if (!mounted) {
+      _tutorialEnCurso = false;
+      return;
+    }
     // Se marca antes de empezar: si la app se cierra a medias, no vuelve a salir solo
     await prefs.setBool(DBKeys.tutorialPrincipalVisto, true);
     if (!mounted) return;
@@ -116,7 +129,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       await _pageController.animateToPage(pagina, duration: const Duration(milliseconds: 400), curve: Curves.easeInOut);
     }
 
-    await mostrarTutorial(context, [
+    final visto = await mostrarTutorial(context, [
       PasoTutorial(
         objetivos: [_clavesSaldo[AppStrings.cuentaMensual]!, _claveBarraGastos],
         titulo: l10n.tutorialPresupuestoTitulo,
@@ -142,6 +155,8 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
       ),
       PasoTutorial(objetivos: [_claveAjustes], titulo: l10n.tutorialAjustesTitulo, texto: l10n.tutorialAjustesTexto),
     ]);
+    // Si no se pudo señalar nada (la pantalla aún no estaba pintada), se intenta en la próxima apertura
+    if (!visto) await prefs.setBool(DBKeys.tutorialPrincipalVisto, false);
     _tutorialEnCurso = false;
     await irA(1);
   }
@@ -654,7 +669,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
             onPressed: () {
               Navigator.push(context, MaterialPageRoute(builder: (context) => const PantallaConfiguracion())).then((_) {
                 // Desde Configuración se puede pedir ver otra vez el tutorial
-                _cargarPreferenciasEInyectarNomina().then((_) => _mostrarTutorialSiToca());
+                _cargarYMostrarTutorial();
                 setState(() => _bolsaSincronizada = false);
                 if (_paginaActual == 0) _sincronizarBolsaAutomaticamente();
               });

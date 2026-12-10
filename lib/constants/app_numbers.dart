@@ -55,6 +55,7 @@ class AppNumbers {
   static const double anchoMaximoTarjetaTutorial = 420;
   static const int msAnimacionTutorial = 250;
   static const int msEsperaObjetivoTutorial = 2000; // Lo que se espera a que aparezca lo que se va a señalar
+  static const int msEsperaPrimerObjetivoTutorial = 8000; // Al abrir la app los datos tardan más en pintarse
 
   // Cifrado de la sincronización. La app no acepta parámetros de Argon2id más débiles que estos
   // aunque el servidor los proponga (un servidor malicioso podría bajarlos para adivinar la contraseña).

@@ -43,11 +43,12 @@ class _PantallaConexionBancosState extends State<PantallaConexionBancos> {
       final prefs = await SharedPreferences.getInstance();
       if (prefs.getBool(DBKeys.tutorialBancoVisto) ?? false) return;
       await prefs.setBool(DBKeys.tutorialBancoVisto, true);
-      if (mounted) await _mostrarTutorial();
+      // Si no llegó a verse ningún paso, sale la próxima vez que se abra la pantalla
+      if (mounted && !await _mostrarTutorial()) await prefs.setBool(DBKeys.tutorialBancoVisto, false);
     });
   }
 
-  Future<void> _mostrarTutorial() {
+  Future<bool> _mostrarTutorial() {
     final l10n = AppLocalizations.of(context);
     FocusScope.of(context).unfocus();
     // Los campos de abajo pueden quedar fuera de la pantalla: se desplaza hasta ellos antes de señalarlos

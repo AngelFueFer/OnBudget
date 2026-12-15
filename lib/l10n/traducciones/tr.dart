@@ -432,4 +432,10 @@ const Map<String, String> tr = {
   'usoCuentasExplicacion': 'Harcama: günlük ödemeler buradan çıkar. Birikim: yalnızca biriktirirsin. İkisi: maaş yatar, ödersin ve kalan orada durur. “İkisi” hesaplarında bu ayın parası düşülür, böylece birikim gerçek olur.',
   'usoCuentasAviso': 'Birden fazla hesabın var: birikimini doğru hesaplamak için her birinin ne için olduğunu söyle.',
   'elegirUso': 'Seç',
+  'bancosYAhorro': 'Bankaların ve birikimin',
+  'bancosOnboardingDescripcion': "Hesaplarını bugünkü bakiyeleriyle ekle. İstersen bankana bağla, bakiye kendiliğinden güncellensin. Bunu daha sonra Ayarlar'dan da yapabilirsin.",
+  'ningunaCuentaOnboarding': 'Henüz hiç hesap eklemedin.',
+  'ahorroActualOpcional': 'Ne kadar birikimin var? (isteğe bağlı)',
+  'ahorroActualAyuda': 'Hesap eklemezsen bunu başlangıç birikimin olarak kaydederiz.',
+  'ahorroInicial': 'Başlangıç birikimi',
 };

@@ -432,4 +432,10 @@ const Map<String, String> pl = {
   'usoCuentasExplicacion': 'Wydatki: z niego płacisz na co dzień. Oszczędności: tylko odkładasz. Oba: wpływa pensja, płacisz z niego, a reszta zostaje. Przy „Oba” odejmujemy pieniądze z bieżącego miesiąca, żeby oszczędności były prawdziwe.',
   'usoCuentasAviso': 'Masz kilka kont: powiedz, do czego służy każde, aby poprawnie obliczyć oszczędności.',
   'elegirUso': 'Wybierz',
+  'bancosYAhorro': 'Twoje banki i oszczędności',
+  'bancosOnboardingDescripcion': 'Dodaj swoje konta z dzisiejszym saldem. Jeśli chcesz, połącz je z bankiem, a saldo będzie aktualizować się samo. Możesz to zrobić później w Ustawieniach.',
+  'ningunaCuentaOnboarding': 'Nie dodano jeszcze żadnego konta.',
+  'ahorroActualOpcional': 'Ile masz oszczędności? (opcjonalnie)',
+  'ahorroActualAyuda': 'Jeśli nie dodasz kont, zapiszemy to jako Twoje początkowe oszczędności.',
+  'ahorroInicial': 'Oszczędności początkowe',
 };

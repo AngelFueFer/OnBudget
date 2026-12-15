@@ -432,4 +432,10 @@ const Map<String, String> en = {
   'usoCuentasExplicacion': 'Spending: your day-to-day payments come from it. Savings: you only save there. Both: your salary goes in, you pay from it and what is left stays. For “Both” accounts, this month’s money is left out so your savings are the real figure.',
   'usoCuentasAviso': 'You have several accounts: tell us what each one is for so your savings are calculated correctly.',
   'elegirUso': 'Choose',
+  'bancosYAhorro': 'Your banks and savings',
+  'bancosOnboardingDescripcion': "Add your accounts with today's balance. If you like, connect them to your bank and the balance will update on its own. You can do this later in Settings.",
+  'ningunaCuentaOnboarding': "You haven't added any accounts yet.",
+  'ahorroActualOpcional': 'How much have you saved? (optional)',
+  'ahorroActualAyuda': "If you don't add accounts, we'll record it as your starting savings.",
+  'ahorroInicial': 'Starting savings',
 };

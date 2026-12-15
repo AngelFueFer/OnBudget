@@ -432,4 +432,10 @@ const Map<String, String> fr = {
   'usoCuentasExplicacion': 'Dépenses : le quotidien en sort. Épargne : tu ne fais qu’épargner. Les deux : le salaire y arrive, tu paies avec et le reste y reste. Pour « Les deux », l’argent du mois en cours est déduit pour que l’épargne soit réelle.',
   'usoCuentasAviso': 'Tu as plusieurs comptes : dis-nous à quoi sert chacun pour bien calculer ton épargne.',
   'elegirUso': 'Choisir',
+  'bancosYAhorro': 'Vos banques et votre épargne',
+  'bancosOnboardingDescripcion': "Ajoutez vos comptes avec leur solde d'aujourd'hui. Si vous le souhaitez, connectez-les à votre banque et le solde se mettra à jour tout seul. Vous pourrez le faire plus tard dans Paramètres.",
+  'ningunaCuentaOnboarding': "Vous n'avez encore ajouté aucun compte.",
+  'ahorroActualOpcional': 'Combien avez-vous épargné ? (facultatif)',
+  'ahorroActualAyuda': "Si vous n'ajoutez pas de comptes, nous l'enregistrons comme votre épargne de départ.",
+  'ahorroInicial': 'Épargne de départ',
 };

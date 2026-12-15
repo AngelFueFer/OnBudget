@@ -76,6 +76,7 @@ class AppLocalizations {
   String concepto(String concepto) {
     if (concepto == AppStrings.nominaPartePresupuesto) return _t('nominaPartePresupuesto');
     if (concepto == AppStrings.nominaParteAhorro) return _t('nominaParteAhorro');
+    if (concepto == AppStrings.conceptoAhorroInicial) return _t('ahorroInicial');
     final remanente = _formatearMes(concepto, AppStrings.prefijoRemanente, 'remanente');
     if (remanente != null) return remanente;
     final deficit = _formatearMes(concepto, AppStrings.prefijoDeficit, 'deficit');
@@ -195,6 +196,11 @@ class AppLocalizations {
   }
   // --- Tutoriales ---
   String get saltarTutorial => _t('saltarTutorial');
+  String get bancosYAhorro => _t('bancosYAhorro');
+  String get bancosOnboardingDescripcion => _t('bancosOnboardingDescripcion');
+  String get ningunaCuentaOnboarding => _t('ningunaCuentaOnboarding');
+  String get ahorroActualOpcional => _t('ahorroActualOpcional');
+  String get ahorroActualAyuda => _t('ahorroActualAyuda');
   String get entendido => _t('entendido');
   String get verTutorial => _t('verTutorial');
   String get verTutorialDescripcion => _t('verTutorialDescripcion');

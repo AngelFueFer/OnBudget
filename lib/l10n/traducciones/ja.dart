@@ -432,4 +432,10 @@ const Map<String, String> ja = {
   'usoCuentasExplicacion': '支出：日々の支払いに使う口座。貯蓄：貯めるだけの口座。両方：給与が入り、そこから支払い、残りがたまる口座。「両方」の口座では今月分を差し引いて、実際の貯蓄額を表示します。',
   'usoCuentasAviso': '複数の口座があります。貯蓄を正しく計算するため、各口座の用途を教えてください。',
   'elegirUso': '選ぶ',
+  'bancosYAhorro': '銀行と貯蓄',
+  'bancosOnboardingDescripcion': '今日の残高でアカウントを追加しましょう。必要なら銀行と接続すると、残高が自動で更新されます。あとで設定から行うこともできます。',
+  'ningunaCuentaOnboarding': 'まだアカウントが追加されていません。',
+  'ahorroActualOpcional': '貯蓄はいくらありますか？（任意）',
+  'ahorroActualAyuda': 'アカウントを追加しない場合は、初期の貯蓄として記録します。',
+  'ahorroInicial': '初期の貯蓄',
 };

@@ -434,4 +434,10 @@ const Map<String, String> es = {
   'usoCuentasExplicacion': 'Gastos: de ahí sale el día a día. Ahorro: solo guardas. Ambas: entra la nómina, pagas y lo que sobra se queda. En las de «Ambas» se descuenta lo que aún es del mes para que el ahorro sea el real.',
   'usoCuentasAviso': 'Tienes varias cuentas: dinos para qué es cada una para calcular bien tu ahorro.',
   'elegirUso': 'Elegir',
+  'bancosYAhorro': 'Tus bancos y ahorro',
+  'bancosOnboardingDescripcion': 'Añade tus cuentas con el saldo que tienen hoy. Si quieres, conéctalas con tu banco y el saldo se pondrá al día solo. Puedes hacerlo más tarde en Configuración.',
+  'ningunaCuentaOnboarding': 'Todavía no has añadido ninguna cuenta.',
+  'ahorroActualOpcional': '¿Cuánto tienes ahorrado? (opcional)',
+  'ahorroActualAyuda': 'Si no añades cuentas, lo apuntamos como tu ahorro inicial.',
+  'ahorroInicial': 'Ahorro inicial',
 };

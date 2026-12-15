@@ -432,4 +432,10 @@ const Map<String, String> it = {
   'usoCuentasExplicacion': 'Spese: da lì paghi il quotidiano. Risparmi: ci metti solo da parte. Entrambi: entra lo stipendio, paghi e ciò che avanza resta. Per «Entrambi» si toglie il denaro del mese in corso, così il risparmio è quello reale.',
   'usoCuentasAviso': 'Hai più conti: dicci a cosa serve ciascuno per calcolare bene i tuoi risparmi.',
   'elegirUso': 'Scegli',
+  'bancosYAhorro': 'Le tue banche e i tuoi risparmi',
+  'bancosOnboardingDescripcion': 'Aggiungi i tuoi conti con il saldo di oggi. Se vuoi, collegali alla tua banca e il saldo si aggiornerà da solo. Puoi farlo più tardi in Impostazioni.',
+  'ningunaCuentaOnboarding': 'Non hai ancora aggiunto nessun conto.',
+  'ahorroActualOpcional': 'Quanto hai risparmiato? (facoltativo)',
+  'ahorroActualAyuda': 'Se non aggiungi conti, lo registriamo come il tuo risparmio iniziale.',
+  'ahorroInicial': 'Risparmio iniziale',
 };

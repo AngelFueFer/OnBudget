@@ -6,10 +6,13 @@ import 'package:presupuesto_familiar/constants/app_numbers.dart';
 import 'package:presupuesto_familiar/constants/app_strings.dart';
 import 'package:presupuesto_familiar/constants/db_keys.dart';
 import 'package:presupuesto_familiar/l10n/app_localizations.dart';
+import 'package:presupuesto_familiar/pantallas/panel_cuentas_onboarding.dart';
 import 'package:presupuesto_familiar/pantallas/pantalla_principal.dart';
 import 'package:presupuesto_familiar/pantallas/pantalla_sincronizacion.dart';
 import 'package:presupuesto_familiar/pantallas/pantalla_tarjetas.dart';
 import 'package:presupuesto_familiar/main.dart';
+import 'package:presupuesto_familiar/servicios/servicio_ahorro_inicial.dart';
+import 'package:presupuesto_familiar/servicios/servicio_cuentas_ahorro.dart';
 import 'package:presupuesto_familiar/utilidades/moneda.dart';
 import 'package:presupuesto_familiar/utilidades/url_servidor.dart';
 
@@ -23,8 +26,8 @@ class PantallaOnboarding extends StatefulWidget {
 class _PantallaOnboardingState extends State<PantallaOnboarding> {
   final PageController _pageController = PageController();
   int _paginaActual = 0;
-  static const int _numeroPasos = 5;
-  // Orden: idioma y apariencia, dónde guardar los datos, finanzas, gastos fijos y tarjetas al final
+  static const int _numeroPasos = 6;
+  // Orden: idioma y apariencia, dónde guardar los datos, finanzas, bancos y ahorro, gastos fijos y tarjetas al final
   static const int _pasoAlmacenamiento = 1;
 
   // --- VARIABLES PASO 2: Dónde guardar los datos ---
@@ -41,7 +44,10 @@ class _PantallaOnboardingState extends State<PantallaOnboarding> {
   final _gastoController = TextEditingController();
   final _diaCobroController = TextEditingController(text: '1');
 
-  // --- VARIABLES PASO 4: Gastos Fijos ---
+  // --- VARIABLES PASO 4: Bancos y ahorro (las cuentas se guardan al momento) ---
+  final _ahorroController = TextEditingController();
+
+  // --- VARIABLES PASO 5: Gastos Fijos ---
   final List<Map<String, dynamic>> _gastosFijos = [];
 
   @override
@@ -51,6 +57,7 @@ class _PantallaOnboardingState extends State<PantallaOnboarding> {
     _nominaController.dispose();
     _gastoController.dispose();
     _diaCobroController.dispose();
+    _ahorroController.dispose();
     super.dispose();
   }
 
@@ -83,6 +90,8 @@ class _PantallaOnboardingState extends State<PantallaOnboarding> {
     } else {
       await prefs.remove(DBKeys.urlServidor);
     }
+    await ServicioAhorroInicial.guardar(_ahorroController.text);
+    await ServicioCuentasAhorro.confirmarUsosActuales();
     await prefs.setBool(DBKeys.esPrimeraVez, false);
 
     if (mounted) {
@@ -225,6 +234,7 @@ class _PantallaOnboardingState extends State<PantallaOnboarding> {
                   _construirPasoApariencia(),
                   _construirPasoAlmacenamiento(),
                   _construirPasoFinanciero(),
+                  _construirPasoBancos(), // Cuentas con su saldo y conexión opcional con el banco
                   _construirPasoGastosFijos(),
                   _construirPasoTarjetas(), // Tarjetas + lectura de notificaciones (sin conexión con el banco)
                 ],
@@ -459,6 +469,26 @@ class _PantallaOnboardingState extends State<PantallaOnboarding> {
             keyboardType: TextInputType.number,
             decoration: InputDecoration(labelText: l10n.diaCobro, border: const OutlineInputBorder(), prefixIcon: const Icon(Icons.calendar_today)),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _construirPasoBancos() {
+    final l10n = AppLocalizations.of(context);
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppNumbers.paddingLargo),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Icon(Icons.savings, size: 80, color: Theme.of(context).colorScheme.primary),
+          const SizedBox(height: AppNumbers.paddingStandard),
+          Text(l10n.bancosYAhorro, textAlign: TextAlign.center, style: const TextStyle(fontSize: AppNumbers.fontSizeTitulo, fontWeight: FontWeight.bold)),
+          const SizedBox(height: AppNumbers.paddingCorto),
+          Text(l10n.bancosOnboardingDescripcion, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          const SizedBox(height: AppNumbers.paddingLargo),
+          PanelCuentasOnboarding(ahorroController: _ahorroController),
         ],
       ),
     );

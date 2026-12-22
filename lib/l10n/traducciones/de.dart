@@ -432,4 +432,10 @@ const Map<String, String> de = {
   'usoCuentasExplicacion': 'Ausgaben: davon zahlst du den Alltag. Ersparnisse: dort sparst du nur. Beides: das Gehalt geht ein, du zahlst davon und der Rest bleibt. Bei „Beides“ wird das Geld des laufenden Monats abgezogen, damit die Ersparnisse stimmen.',
   'usoCuentasAviso': 'Du hast mehrere Konten: Sag uns, wofür jedes ist, damit deine Ersparnisse richtig berechnet werden.',
   'elegirUso': 'Auswählen',
+  'bancosYAhorro': 'Deine Banken und Ersparnisse',
+  'bancosOnboardingDescripcion': 'Füge deine Konten mit dem heutigen Kontostand hinzu. Wenn du möchtest, verbinde sie mit deiner Bank, dann aktualisiert sich der Kontostand von selbst. Du kannst das auch später in den Einstellungen machen.',
+  'ningunaCuentaOnboarding': 'Du hast noch kein Konto hinzugefügt.',
+  'ahorroActualOpcional': 'Wie viel hast du gespart? (optional)',
+  'ahorroActualAyuda': 'Wenn du keine Konten hinzufügst, speichern wir es als dein Startguthaben.',
+  'ahorroInicial': 'Startguthaben',
 };

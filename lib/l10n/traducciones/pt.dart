@@ -432,4 +432,10 @@ const Map<String, String> pt = {
   'usoCuentasExplicacion': 'Despesas: daí sai o dia a dia. Poupança: só poupas. Ambas: entra o salário, pagas e o que sobra fica. Nas «Ambas» desconta-se o que ainda é do mês para que a poupança seja a real.',
   'usoCuentasAviso': 'Tens várias contas: diz-nos para que serve cada uma para calcular bem a tua poupança.',
   'elegirUso': 'Escolher',
+  'bancosYAhorro': 'Os teus bancos e poupanças',
+  'bancosOnboardingDescripcion': 'Adiciona as tuas contas com o saldo de hoje. Se quiseres, liga-as ao teu banco e o saldo atualiza-se sozinho. Podes fazê-lo mais tarde nas Configurações.',
+  'ningunaCuentaOnboarding': 'Ainda não adicionaste nenhuma conta.',
+  'ahorroActualOpcional': 'Quanto tens poupado? (opcional)',
+  'ahorroActualAyuda': 'Se não adicionares contas, registamos isto como a tua poupança inicial.',
+  'ahorroInicial': 'Poupança inicial',
 };

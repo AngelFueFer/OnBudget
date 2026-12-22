@@ -432,4 +432,10 @@ const Map<String, String> nl = {
   'usoCuentasExplicacion': 'Uitgaven: daar betaal je het dagelijks leven van. Spaargeld: je spaart er alleen. Beide: je salaris komt erop, je betaalt ervan en wat overblijft blijft staan. Bij „Beide” wordt het geld van deze maand afgetrokken, zodat je spaargeld klopt.',
   'usoCuentasAviso': 'Je hebt meerdere rekeningen: vertel waarvoor elke rekening is, zodat je spaargeld goed wordt berekend.',
   'elegirUso': 'Kiezen',
+  'bancosYAhorro': 'Je banken en spaargeld',
+  'bancosOnboardingDescripcion': 'Voeg je rekeningen toe met het saldo van vandaag. Als je wilt, koppel ze aan je bank en het saldo werkt zichzelf bij. Je kunt dit later doen in Instellingen.',
+  'ningunaCuentaOnboarding': 'Je hebt nog geen rekening toegevoegd.',
+  'ahorroActualOpcional': 'Hoeveel heb je gespaard? (optioneel)',
+  'ahorroActualAyuda': 'Als je geen rekeningen toevoegt, noteren we dit als je beginspaargeld.',
+  'ahorroInicial': 'Beginspaargeld',
 };

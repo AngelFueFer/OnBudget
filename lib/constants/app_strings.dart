@@ -31,6 +31,9 @@ class AppStrings {
   static const String prefijoDeficit = 'Déficit ';
   static String conceptoDeficit(String mesAnio) => '$prefijoDeficit$mesAnio';
 
+  // Ahorro que el usuario ya tenía al empezar (bienvenida, sin cuentas bancarias)
+  static const String conceptoAhorroInicial = 'Ahorro inicial';
+
   // Categorías especiales
   static const String categoriaSalario = 'Salario';
   static const String categoriaRemanente = 'Remanente';

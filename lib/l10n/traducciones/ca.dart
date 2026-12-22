@@ -432,4 +432,10 @@ const Map<String, String> ca = {
   'usoCuentasExplicacion': 'Despeses: d’aquí surt el dia a dia. Estalvi: només hi estalvies. Totes dues: hi entra la nòmina, pagues i el que sobra s’hi queda. A les de «Totes dues» es descompta el que encara és del mes perquè l’estalvi sigui el real.',
   'usoCuentasAviso': 'Tens diversos comptes: digues-nos per a què és cadascun per calcular bé el teu estalvi.',
   'elegirUso': 'Triar',
+  'bancosYAhorro': 'Els teus bancs i estalvis',
+  'bancosOnboardingDescripcion': "Afegeix els teus comptes amb el saldo que tenen avui. Si vols, connecta'ls amb el teu banc i el saldo s'actualitzarà sol. Ho pots fer més tard a Configuració.",
+  'ningunaCuentaOnboarding': 'Encara no has afegit cap compte.',
+  'ahorroActualOpcional': 'Quant tens estalviat? (opcional)',
+  'ahorroActualAyuda': 'Si no afegeixes comptes, ho apuntem com el teu estalvi inicial.',
+  'ahorroInicial': 'Estalvi inicial',
 };

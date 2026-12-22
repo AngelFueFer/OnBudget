@@ -432,4 +432,10 @@ const Map<String, String> zh = {
   'usoCuentasExplicacion': '消费：日常支出从这里付。储蓄：只用来存钱。两者：工资打进来，从中支付，剩下的留着。对“两者”账户会扣除本月的钱，让储蓄金额更真实。',
   'usoCuentasAviso': '你有多个账户：请告诉我们每个账户的用途，以便正确计算储蓄。',
   'elegirUso': '选择',
+  'bancosYAhorro': '你的银行和储蓄',
+  'bancosOnboardingDescripcion': '添加你的账户及其今天的余额。如果愿意，可以将其与银行连接，余额会自动更新。你也可以稍后在设置中完成。',
+  'ningunaCuentaOnboarding': '你还没有添加任何账户。',
+  'ahorroActualOpcional': '你有多少储蓄？（可选）',
+  'ahorroActualAyuda': '如果不添加账户，我们会将其记录为你的初始储蓄。',
+  'ahorroInicial': '初始储蓄',
 };

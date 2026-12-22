@@ -116,7 +116,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('orden: idioma, servidor o local, finanzas, gastos fijos y tarjetas al final', (WidgetTester tester) async {
+    testWidgets('orden: idioma, servidor o local, finanzas, bancos y ahorro, gastos fijos y tarjetas al final', (WidgetTester tester) async {
       await abrir(tester);
       expect(find.text('Apariencia e Idioma'), findsOneWidget);
 
@@ -128,11 +128,14 @@ void main() {
       expect(find.text('Tus datos financieros'), findsOneWidget);
 
       await siguiente(tester);
+      expect(find.text('Tus bancos y ahorro'), findsOneWidget);
+
+      await siguiente(tester);
       expect(find.text('Gastos Fijos'), findsOneWidget);
 
       await siguiente(tester);
       expect(find.text('Importar tarjetas'), findsWidgets);
-      // La lectura de notificaciones sigue en este paso; la conexión con el banco no
+      // La lectura de notificaciones sigue en este paso; la conexión con el banco va en el de bancos
       expect(find.text('Mis tarjetas'), findsOneWidget);
       expect(find.text('Finalizar'), findsOneWidget);
     });

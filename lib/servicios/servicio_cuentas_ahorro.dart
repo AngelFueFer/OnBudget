@@ -257,6 +257,12 @@ class ServicioCuentasAhorro {
     await prefs.setBool(DBKeys.usoCuentasConfirmado, true);
   }
 
+  // Al terminar la bienvenida: el uso de cada cuenta ya se eligió al crearla, así que no se vuelve a preguntar
+  static Future<void> confirmarUsosActuales() async {
+    final cuentas = await cargarTodas();
+    if (cuentas.length > 1) await guardarUsos({for (final c in cuentas) c.id: c.tipo});
+  }
+
   // Con varias cuentas hay que saber para qué es cada una antes de calcular el ahorro
   static Future<bool> faltaElegirUso() async {
     final prefs = await SharedPreferences.getInstance();

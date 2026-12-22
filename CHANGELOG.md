@@ -13,7 +13,7 @@ Formato: una entrada por versión de la app (`vX.Y.Z`) y del servidor (`servidor
 - Datos por mes: cada cambio lleva su mes (`AAAA-MM` o `fijos`), se pueden pedir solo unos meses, cada mes tiene su instantánea y `GET /v2/bovedas/{id}/periodos` lista los meses. Así el móvil guarda solo el mes en curso.
 - Esquema de base de datos v3 (se actualiza solo al arrancar).
 
-## App 1.0.2 (sin publicar)
+## App 1.0.2
 
 - Bienvenida: paso nuevo «Tus bancos y ahorro» (opcional), entre Finanzas y Gastos fijos. Se añaden las cuentas con su saldo de hoy y se pueden conectar con el banco desde ahí. Sin cuentas, se puede escribir cuánto hay ahorrado y se apunta como «Ahorro inicial».
 

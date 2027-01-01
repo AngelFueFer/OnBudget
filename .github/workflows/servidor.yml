@@ -48,8 +48,8 @@ jobs:
           docker logs prueba; exit 1
 
       # arm64 (Raspberry Pi, NAS ARM): QEMU solo hace falta para la parte Debian de la imagen
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
 
       - name: Imagen Docker (arm64)
         run: docker buildx build --platform linux/arm64 -t onbudget-servidor:ci-arm64 .
